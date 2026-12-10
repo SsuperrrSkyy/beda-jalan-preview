@@ -1,14 +1,15 @@
 // Landing v2 glue: dusk sky -> back-to-back characters -> flash -> 3D classroom -> desk paper quiz flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=bcf57cddb0';
-import { createDeskPaper } from './desk-paper.js?v=bcf57cddb0';
-import { createQuiz } from './quiz.js?v=bcf57cddb0';
-import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=bcf57cddb0';
-import { initSections } from '../landing/sections.js?v=bcf57cddb0';
-import { initBukti } from './bukti.js?v=bcf57cddb0';
-import { createSkySea } from './sky-sea.js?v=bcf57cddb0';
-import { createRibbons } from './ribbons.js?v=bcf57cddb0';
-import { createSkyLayers } from './sky-layers.js?v=bcf57cddb0';
-import { CTA_LABEL, CTA_MICRO } from './config.js?v=bcf57cddb0';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=9c46d53e71';
+import { createDeskPaper } from './desk-paper.js?v=9c46d53e71';
+import { createQuiz } from './quiz.js?v=9c46d53e71';
+import { createResultPage } from './result-page.js?v=9c46d53e71';
+import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=9c46d53e71';
+import { initSections } from '../landing/sections.js?v=9c46d53e71';
+import { initBukti } from './bukti.js?v=9c46d53e71';
+import { createSkySea } from './sky-sea.js?v=9c46d53e71';
+import { createRibbons } from './ribbons.js?v=9c46d53e71';
+import { createSkyLayers } from './sky-layers.js?v=9c46d53e71';
+import { CTA_LABEL, CTA_MICRO } from './config.js?v=9c46d53e71';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,15 @@ if (reducedMotion) html.classList.add('reduced');
 if (wantedState !== 'hero') hero.classList.add('instant');
 
 const paper = createDeskPaper({ hero, poster: posterDesk, layer, sheet });
-const quiz = createQuiz({ sheet, paper, reduced: reducedMotion });
+// the Peta Minat page covers everything: the classroom and the sky stop drawing while it is open
+const result = createResultPage({
+  reduced: reducedMotion,
+  onOpen() { S.c3d?.setPaused('result', true); S.sky?.setPaused('result', true); },
+  onClose() { S.c3d?.setPaused('result', false); S.sky?.setPaused('result', false); },
+  onRetry() { quiz.retry(); },
+  onBack() { closePaper(); },
+});
+const quiz = createQuiz({ sheet, paper, result, reduced: reducedMotion });
 // the Manfaat section slides up over the finished classroom like a sheet of paper (negative margin-top = the tail)
 let tailKey = '', tailPx = 0;
 const tail = () => {
@@ -204,7 +213,7 @@ function startSky() {
   } catch (e) { console.warn('sky unavailable', e); S.sky = null; }
 }
 async function startCharacters() {
-  const m = await import('./hero-scene.js?v=bcf57cddb0');
+  const m = await import('./hero-scene.js?v=9c46d53e71');
   S.hs = await m.createHeroScene({ canvas: $('chars'), container: stage, isMobile: isMob(), rigDebug, sunHex: S.scene.sun.colorHex });
   S.hs.update(0, { close: 0, light: 0 }); S.hs.render();
   S.rb = createRibbons({ back: $('ribbonBack'), front: $('ribbonFront') });
@@ -212,7 +221,7 @@ async function startCharacters() {
   hero.classList.add('chars-on');
 }
 async function startClassroom() {
-  const mod = await import('../scene/classroom3d.js?v=bcf57cddb0');
+  const mod = await import('../scene/classroom3d.js?v=9c46d53e71');
   S.c3d = await mod.init({ container: stage, canvas: canvasGL, sceneData: S.scene, startAt: wantedState === 'hero' ? 'hero' : 'desk',
     glbUrl: 'assets/3d/classroom.glb', dracoPath: 'vendor/three/addons/libs/draco/gltf/', onFrame: () => {} });
   S.c3d.setPaused('story', S.state === 'story' && S.p < 0.78);
@@ -292,7 +301,7 @@ async function closePaper() {
 for (const b of document.querySelectorAll('[data-start]')) b.addEventListener('click', () => openPaper());
 for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', closePaper);
 document.addEventListener('keydown', (e) => {
-  if (S.state !== 'paper') return;
+  if (S.state !== 'paper' || result.isOpen) return;
   if (e.key === 'Escape') { e.preventDefault(); closePaper(); } else paper.trap(e);
 });
 document.addEventListener('click', (e) => { if (e.target.closest('a[href="#privasi"],a[href="#syarat"],a[href="#kontak"]')) e.preventDefault(); });

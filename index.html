@@ -29,24 +29,28 @@
 <link rel="preload" href="assets/fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/sky/sky-back.webp" as="image" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="js/scene/camera-math.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/desk-paper.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/quiz.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing/timeline.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing/sections.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/bukti.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/sky-sea.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/ribbons.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/sky-layers.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/config.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/quiz-data.js?v=bcf57cddb0">
-<link rel="modulepreload" href="js/landing2/page-turn.js?v=bcf57cddb0">
-<link rel="stylesheet" href="css/tokens.css?v=bcf57cddb0">
-<link rel="stylesheet" href="css/prototype-3d.css?v=bcf57cddb0">
-<link rel="stylesheet" href="css/landing.css?v=bcf57cddb0">
-<link rel="stylesheet" href="css/landing2.css?v=bcf57cddb0">
-<link rel="stylesheet" href="css/test-paper.css?v=bcf57cddb0">
-<link rel="stylesheet" href="css/sections2.css?v=bcf57cddb0">
+<link rel="modulepreload" href="js/scene/camera-math.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/desk-paper.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/quiz.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/result-page.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing/timeline.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing/sections.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/bukti.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/sky-sea.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/ribbons.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/sky-layers.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/config.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/quiz-data.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/page-turn.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/hexagon.js?v=9c46d53e71">
+<link rel="modulepreload" href="js/landing2/story-image.js?v=9c46d53e71">
+<link rel="stylesheet" href="css/tokens.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/prototype-3d.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/landing.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/landing2.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/test-paper.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/sections2.css?v=9c46d53e71">
+<link rel="stylesheet" href="css/result.css?v=9c46d53e71">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
@@ -217,43 +221,27 @@
             <h2 id="rTitle" tabindex="-1">PETA MINAT</h2>
           </div>
         </header>
-        <div class="r-head">
-          <dl class="r-id">
-            <div><dt>Nama</dt><dd id="rNama"></dd></div>
-            <div><dt>Kelas/Sekolah</dt><dd id="rKelas"></dd></div>
-            <div><dt>Tanggal</dt><dd id="rTanggal"></dd></div>
-          </dl>
+        <div class="r-done">
           <p class="stamp" id="rStamp"><span class="stamp-k">Penjelajah</span> <span class="stamp-t" id="rType"></span></p>
-        </div>
-        <p class="r-core" id="rCore"></p>
-        <div class="r-block"><h3 class="paper-label">Kekuatanmu</h3><p id="rStrengths"></p></div>
-        <div class="r-cols">
-          <div class="r-block"><h3 class="paper-label">5 mapel yang mungkin cocok</h3><ol class="r-list" id="rSubjects"></ol></div>
-          <div class="r-block"><h3 class="paper-label">5 contoh profesi</h3><ol class="r-list" id="rJobs"></ol></div>
-        </div>
-        <div class="r-block r-next"><h3 class="paper-label">Langkah berikutnya</h3><p id="rNext"></p></div>
-        <p class="r-note" id="rNote"></p>
-        <div class="r-actions">
-          <button type="button" class="btn paper-submit r-share" id="rShare">
-            <span class="paper-submit-stub" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>
-            <span class="paper-submit-label">Bagikan Tipeku &amp; Ajak Teman</span>
-          </button>
-          <button type="button" class="paper-return r-act" id="rPdf">
-            <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3M7 14h10v7H7z"/></svg>
-            <span>Simpan sebagai PDF</span>
-          </button>
-          <button type="button" class="paper-return r-act" id="rRetry">
-            <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
-            <span>Ulangi Tes</span>
-          </button>
-          <a class="paper-return r-act r-promo" id="rPromo" href="#" target="_blank" rel="noopener" hidden></a>
-          <button type="button" class="paper-return paper-return--classroom" data-close>
-            <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21h18M5 21V4h12v3M8 21V6l8 3v12m-4-8v1m6 0h4m0 0-2-2m2 2-2 2"/></svg>
-            <span>Kembali ke kelas</span>
+          <p class="r-done-lead" id="rDoneLead">Peta Minatmu sudah jadi.</p>
+          <p class="r-done-sub">Isinya hexagon kekuatanmu, mapel dan profesi yang nyambung, dan gambar untuk Story.</p>
+          <button type="button" class="btn paper-submit r-open" id="rOpen">
+            <span class="paper-submit-stub" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9 4 4 6v14l5-2 6 2 5-2V4l-5 2-6-2Zm0 0v14m6-12v14"/></svg></span>
+            <span class="paper-submit-label">Lihat Peta Minat</span>
           </button>
         </div>
-        <p class="r-toast" id="rToast" role="status"></p>
-        <footer class="r-foot">Disusun oleh <img src="assets/img/adentify-logo.svg" alt="Adentify" width="20" height="16"> untuk kampanye Beda Jalan, Satu Tujuan</footer>
+        <footer class="paper-footer">
+          <div class="paper-question-nav">
+            <button type="button" class="paper-return paper-return--kop" id="rRetry">
+              <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+              <span>Ulangi tes</span>
+            </button>
+            <button type="button" class="paper-return paper-return--classroom" data-close>
+              <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21h18M5 21V4h12v3M8 21V6l8 3v12m-4-8v1m6 0h4m0 0-2-2m2 2-2 2"/></svg>
+              <span>Kembali ke kelas</span>
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   </div>
@@ -394,11 +382,163 @@
   </div>
 </footer>
 
+<section class="hasil" id="hasil" role="dialog" aria-modal="true" aria-labelledby="hTitle" hidden>
+  <div class="h-backdrop" aria-hidden="true"><img alt="" decoding="async"></div>
+
+  <header class="h-bar">
+    <button type="button" class="h-back" id="hBack">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></svg>
+      <span>Kembali<span class="h-wide"> ke kelas</span></span>
+    </button>
+    <p class="h-bar-title" id="hBarTitle" aria-hidden="true">Peta Minat</p>
+    <div class="h-bar-acts">
+      <button type="button" class="h-ibtn" id="hPdf" aria-label="Simpan sebagai PDF" title="Simpan sebagai PDF">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+      </button>
+      <button type="button" class="h-pill" id="hShareTop">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="2.5" width="14" height="19" rx="4"/><circle cx="12" cy="12" r="3.2"/><path d="M15.5 6.2h.01"/></svg>
+        <span>Bagikan</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="h-stage" id="hStage">
+    <div class="h-scene" aria-hidden="true">
+      <img class="h-scene-img" alt="" decoding="async">
+      <img class="h-scene-img" alt="" decoding="async">
+      <i class="h-wash"></i>
+      <i class="h-scrim"></i>
+    </div>
+
+    <div class="h-titleblock">
+      <p class="h-who" id="hWho">Peta Minatmu</p>
+      <h2 class="h-title" id="hTitle" tabindex="-1"><span class="h-kicker">Penjelajah</span> <span class="h-type" id="hType"></span></h2>
+      <p class="h-lean">
+        <span class="sr" id="hLeanSr"></span>
+        <span aria-hidden="true" id="hLeanSt"></span>
+        <span class="h-lean-bar" aria-hidden="true"><i class="h-lean-fill"></i><b class="h-lean-knob"></b></span>
+        <span aria-hidden="true" id="hLeanSh"></span>
+      </p>
+    </div>
+
+    <p class="sr" id="hFigAlt"></p>
+    <p class="h-plate" aria-hidden="true"><b id="hPlateName"></b> <span class="h-plate-v">versi</span> <span class="h-plate-p" id="hPlateProf"></span></p>
+
+    <div class="h-aside" id="hAside"><div class="h-intro" id="hIntroA"></div></div>
+
+    <div class="h-dock" id="hDock">
+      <fieldset><legend>Karakter</legend><span class="h-faces" id="hWhoIn"></span></fieldset>
+      <i class="h-dock-sep" aria-hidden="true"></i>
+      <fieldset id="hProf"><legend>Profesi</legend><span class="h-faces" id="hProfIn"></span></fieldset>
+    </div>
+
+    <section class="h-hexcard" aria-labelledby="hHexTitle">
+      <h3 class="h-cap" id="hHexTitle">Hexagon Kekuatanmu</h3>
+      <div class="h-hex" id="hHex"></div>
+      <p class="h-hexnote">Makin jauh titiknya dari tengah, makin sering jawabanmu mengarah ke situ. Ini bukan nilai.</p>
+    </section>
+
+    <button type="button" class="h-cue" id="hCue">
+      <span>Lihat selengkapnya</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <div class="h-more" id="hMore">
+    <div class="h-dock-wrap" id="hDockLow" hidden></div>
+
+    <section class="h-sec h-intro-sec" aria-labelledby="hIntroTitle">
+      <div class="h-wrap">
+        <h3 class="h-label" id="hIntroTitle"><i aria-hidden="true"></i>Tipemu</h3>
+        <div class="h-intro" id="hIntroB"></div>
+      </div>
+    </section>
+
+    <section class="h-sec h-strengths" aria-labelledby="hStrTitle">
+      <div class="h-wrap">
+        <p class="h-label"><i aria-hidden="true"></i>Kekuatanmu</p>
+        <h3 class="h-h3" id="hStrTitle">3 yang paling menonjol</h3>
+        <ol class="h-top" id="hTop"></ol>
+      </div>
+    </section>
+
+    <section class="h-sec h-match" aria-labelledby="hMatchTitle">
+      <div class="h-wrap">
+        <p class="h-label"><i aria-hidden="true"></i>Mapel dan profesi</p>
+        <h3 class="h-h3" id="hMatchTitle">Yang nyambung sama minatmu</h3>
+        <div class="h-cards">
+          <div class="h-card">
+            <h4 class="h-card-title">5 mapel yang mungkin cocok</h4>
+            <ol class="h-list" id="hSubjects"></ol>
+          </div>
+          <div class="h-card">
+            <h4 class="h-card-title">5 contoh profesi</h4>
+            <ol class="h-list" id="hJobs"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-sec h-next" aria-labelledby="hNextTitle">
+      <div class="h-wrap">
+        <div class="h-next-in">
+          <div>
+            <p class="h-label"><i aria-hidden="true"></i>Langkah berikutnya</p>
+            <h3 class="h-h3" id="hNextTitle"><span id="hNext"></span></h3>
+            <p class="h-note" id="hNote"></p>
+          </div>
+          <div class="h-next-acts">
+            <a class="h-btn h-btn-solid" id="hPromo" href="#" target="_blank" rel="noopener" hidden></a>
+            <button type="button" class="h-btn h-btn-glass" id="hRetry">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+              <span>Ulangi tes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-sec h-story" id="hStory" aria-labelledby="storyTitle">
+      <div class="h-wrap h-story-grid">
+        <div class="h-story-head">
+          <p class="h-label"><i aria-hidden="true"></i>Instagram Story</p>
+          <h3 class="h-h3" id="storyTitle">Pamerkan Peta Minatmu</h3>
+          <p class="h-sub">Gambar 1080&times;1920 berisi karaktermu, tipe, dan hexagon kekuatanmu. Dibuat langsung di perangkatmu, tidak diunggah ke mana pun.</p>
+        </div>
+        <div class="h-story-ctrl">
+          <label class="h-switch"><input type="checkbox" id="storyName" checked><span aria-hidden="true"></span>Tampilkan nama panggilan</label>
+          <div class="h-story-acts">
+            <button type="button" class="h-btn h-btn-solid h-btn-big" id="storyShare" hidden>Bagikan ke Story</button>
+            <button type="button" class="h-btn h-btn-glass h-btn-big" id="storySave">Simpan gambar</button>
+          </div>
+          <p class="h-hint" id="storyHint"></p>
+          <button type="button" class="h-link" id="hInvite">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+            <span>Ajak teman ikut tes</span>
+          </button>
+          <p class="h-toast" id="storyToast" role="status"></p>
+        </div>
+        <div class="h-phone">
+          <div class="h-phone-screen" id="storyFrame" aria-busy="true">
+            <img id="storyImg" alt="" width="1080" height="1920">
+            <p class="h-phone-wait">Lagi menyiapkan gambar…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="h-foot">
+      <div class="h-wrap">
+        <p>Disusun oleh <img src="assets/img/adentify-logo.svg" alt="Adentify" width="20" height="16"> untuk kampanye Beda Jalan, Satu Tujuan.</p>
+        <p class="preview-note">Prototipe tugas kuliah, bukan situs resmi Ruangguru.</p>
+      </div>
+    </footer>
+  </div>
+</section>
 <div class="mbar cue" id="mbar">
   <button type="button" class="scroll-btn" id="scrollBtn" aria-label="Scroll ke bagian berikutnya"><span>Scroll</span><svg viewBox="0 0 14 22" aria-hidden="true" focusable="false"><path d="M7 2v16M2.5 13.5 7 18l4.5-4.5"/></svg></button>
   <button type="button" class="btn btn-cta" data-start data-cta>Ikuti Jalanku</button>
 </div>
-<div class="print-root test-paper" id="printRoot" aria-hidden="true"></div>
 <svg class="defs-only" width="0" height="0" aria-hidden="true" focusable="false">
   <filter id="inkStamp" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11" result="n"/>
@@ -407,6 +547,6 @@
     <feComposite in="d" in2="a" operator="in"/>
   </filter>
 </svg>
-<script type="module" src="js/landing2/main.js?v=bcf57cddb0"></script>
+<script type="module" src="js/landing2/main.js?v=9c46d53e71"></script>
 </body>
 </html>

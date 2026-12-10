@@ -1,9 +1,10 @@
-// The quiz on the desk sheet: kop (biodata) -> 10 questions -> Peta Minat. Pages change with a page turn.
+// The quiz on the desk sheet: kop (biodata) -> 10 questions, then the Peta Minat opens straight away as a normal page over
+// the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
+// back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
 // No backend yet (T-10/T-24): the prototype does not send anything.
-import { QUESTIONS, TYPES, BOTH, REMINDER, scoreType } from './quiz-data.js?v=bcf57cddb0';
-import { createPageTurn } from './page-turn.js?v=bcf57cddb0';
-import { SHARE_UTM, PROMO } from './config.js?v=bcf57cddb0';
+import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=9c46d53e71';
+import { createPageTurn } from './page-turn.js?v=9c46d53e71';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';
@@ -11,10 +12,9 @@ const LETTERS = ['A', 'B', 'C'];
 const ICON_KOP = '<path d="M13 3h4l4 4v13H9v-5m8-12v4h4M13 11h5M13 15h5M10 12H3m0 0 3-3m-3 3 3 3"/>';
 const ICON_PREV = '<path d="M20 12H5m0 0 5-5m-5 5 5 5"/>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffledPair = () => (Math.random() < 0.5 ? ['st', 'sh'] : ['sh', 'st']);
 
-export function createQuiz({ sheet, paper, reduced = false }) {
+export function createQuiz({ sheet, paper, result, reduced = false }) {
   const $ = (id) => document.getElementById(id);
   const page1 = $('page1'), page2 = $('page2'), page3 = $('page3');
   const kopForm = $('kopForm'), qOpts = $('qOpts'), qTitle = $('qTitle'), qIntro = $('qIntro');
@@ -63,25 +63,25 @@ export function createQuiz({ sheet, paper, reduced = false }) {
     page2.classList.toggle('answered', !!ans);
   }
 
-  // ---- Peta Minat page
-  function renderResult() {
-    const type = scoreType(answers), t = TYPES[type], data = new FormData(kopForm);
-    $('rNama').textContent = (data.get('nama') || '').trim() || '–';
-    $('rKelas').textContent = (data.get('kelas') || '').trim() || '–';
-    $('rTanggal').textContent = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
-    $('rType').textContent = t.name;
+  // ---- the "done" page: the type stamped on the sheet, and the way back to the Peta Minat page
+  const nick = () => (new FormData(kopForm).get('nama') || '').trim();
+  function renderDone() {
+    const type = scoreType(answers), name = nick();
+    $('rType').textContent = TYPES[type].name;
     $('rStamp').dataset.type = type;
-    $('rCore').textContent = t.core;
-    $('rStrengths').textContent = t.strengths;
-    $('rSubjects').innerHTML = t.subjects.map((s) => `<li>${esc(s)}</li>`).join('');
-    $('rJobs').innerHTML = t.jobs.map((s) => `<li>${esc(s)}</li>`).join('');
-    $('rNext').textContent = t.next;
-    $('rNote').textContent = REMINDER;
-    const promo = $('rPromo');
-    promo.hidden = !(PROMO.on && PROMO.href);
-    if (!promo.hidden) { promo.textContent = PROMO.label; promo.href = PROMO.href; }
-    $('rToast').textContent = '';
-    return type;
+    page3.dataset.type = type;
+    $('rDoneLead').textContent = name ? `Peta Minatmu sudah jadi, ${name}.` : 'Peta Minatmu sudah jadi.';
+  }
+  function openResult(opts) {
+    const data = new FormData(kopForm);
+    result.open({ answers, nama: (data.get('nama') || '').trim(), kelas: (data.get('kelas') || '').trim() }, opts);
+  }
+  // all ten answered: the Peta Minat comes up at once (owner, 10 Dec 2026), the sheet quietly turns to its "done" page
+  function finish() {
+    clearTimeout(advanceTimer);
+    setView('result', N - 1);
+    page3.classList.add('stamped');
+    openResult({ from: $('rOpen') });
   }
 
   // ---- a page longer than the sheet fades out at the bottom edge until it is scrolled to the end
@@ -93,7 +93,7 @@ export function createQuiz({ sheet, paper, reduced = false }) {
   function setView(v, i = idx) {
     view = v; idx = i;
     if (v === 'q') renderQuestion(i);
-    if (v === 'result') renderResult();
+    if (v === 'result') renderDone();
     if (v !== 'result') page3.classList.remove('stamped');
     paper.showPage(pages[v], titles[v]);
     setStack();
@@ -110,17 +110,8 @@ export function createQuiz({ sheet, paper, reduced = false }) {
   async function next() {
     if (pt.busy) return;
     if (idx < N - 1) { await go('q', idx + 1, 1); return; }
-    // last answer: a short "composing" beat, then the Peta Minat sheet is uncovered and stamped
-    qIntro.textContent = 'Lagi menyusun Peta Minatmu…';
-    page2.classList.add('composing');
-    await wait(reduced ? 250 : 900);
-    page2.classList.remove('composing');
-    if (await go('result', idx, 1)) stamp();
-  }
-  function stamp() {
-    page3.classList.remove('stamped');
-    void page3.offsetWidth;
-    page3.classList.add('stamped');
+    if (firstOpen() >= N) finish();
+    else go('q', firstOpen(), -1);                                            // an earlier question is still open
   }
 
   // ---- events
@@ -128,7 +119,7 @@ export function createQuiz({ sheet, paper, reduced = false }) {
     e.preventDefault();
     if (pt.busy) return;
     const k = firstOpen();
-    if (k >= N) go('result', N - 1, 1).then((ok) => ok && stamp());
+    if (k >= N) finish();
     else go('q', k, 1);
   });
   $('qBack').addEventListener('click', () => {
@@ -144,6 +135,7 @@ export function createQuiz({ sheet, paper, reduced = false }) {
     if (!input || pt.busy) return;
     answers[idx] = input.value; save();
     page2.classList.add('answered');
+    if (firstOpen() >= N) result.preload(answers);                             // the last one: fetch the Peta Minat's picture now
     const byArrow = arrowNav; arrowNav = false;
     if (byArrow) { qIntro.textContent = 'Tekan Enter untuk lanjut.'; return; }   // moving through options with the keyboard
     clearTimeout(advanceTimer);
@@ -151,35 +143,13 @@ export function createQuiz({ sheet, paper, reduced = false }) {
   });
   $('qForm').addEventListener('submit', (e) => { e.preventDefault(); if (answers[idx]) next(); });
 
-  $('rRetry').addEventListener('click', () => {
+  function retry() {
     if (pt.busy) return;
     answers = Array(N).fill(null); order = Array.from({ length: N }, shuffledPair); save();
     go('kop', 0, 1);                                                           // a fresh sheet; the biodata stays filled in
-  });
-  $('rShare').addEventListener('click', async () => {
-    const t = TYPES[scoreType(answers)];
-    const url = `${location.origin}${location.pathname}?${SHARE_UTM}`;
-    const text = `Aku Penjelajah ${t.name}! Kamu tipe apa? Cek Peta Minatmu di ${url} #JurusanBukanUkuran`;
-    const toast = $('rToast');
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Peta Minat · Beda Jalan, Satu Tujuan', text }); return; }
-      catch (err) { if (err && err.name === 'AbortError') return; }
-    }
-    try { await navigator.clipboard.writeText(text); toast.textContent = 'Tautan disalin. Tempel ke chat temanmu, ya!'; }
-    catch { toast.textContent = text; }                                       // no clipboard: show the text to copy by hand
-  });
-  $('rPdf').addEventListener('click', () => {
-    const root = $('printRoot');
-    const copy = page3.cloneNode(true);
-    copy.removeAttribute('id'); copy.hidden = false; copy.inert = false; copy.removeAttribute('aria-labelledby');
-    copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-    copy.querySelectorAll('.r-actions, .r-toast').forEach((n) => n.remove());
-    copy.classList.add('stamped');
-    root.replaceChildren(copy);
-    document.body.classList.add('print-result');
-    addEventListener('afterprint', () => { document.body.classList.remove('print-result'); root.replaceChildren(); }, { once: true });
-    print();
-  });
+  }
+  $('rRetry').addEventListener('click', retry);
+  $('rOpen').addEventListener('click', () => openResult({ from: $('rOpen') }));
 
   setView('kop', 0);
 
@@ -187,14 +157,20 @@ export function createQuiz({ sheet, paper, reduced = false }) {
     // the sheet was just laid on the desk: show the page the reader left
     opened() { paper.showPage(pages[view], titles[view]); setStack(); edge(); focusTitle(); },
     get page() { return pages[view]; },
+    retry,
     // debug: ?state=q5 / ?state=result&type=st|sh|dd
     debug(v, arg) {
       if (v === 'q') setView('q', Math.max(0, Math.min(N - 1, arg | 0)));
       if (v === 'result') {
         const ty = ['st', 'sh', 'dd'].includes(arg) ? arg : 'dd';
-        answers = QUESTIONS.map((_, i) => (ty === 'dd' ? (i % 2 ? 'st' : 'sh') : ty));
+        const mix = ['a', 'a', 'b', 'a', 'a', 'dd', 'a', 'a', 'b', 'a'];   // 7 of one side, 2 of the other, 1 "Dua-duanya seru"
+        answers = ty === 'dd' ? QUESTIONS.map((_, i) => (i % 2 ? 'st' : 'sh'))
+          : mix.map((m) => (m === 'dd' ? 'dd' : m === 'a' ? ty : ty === 'st' ? 'sh' : 'st'));
         if (!kopForm.elements.nama.value) { kopForm.elements.nama.value = 'Dinda'; kopForm.elements.kelas.value = '9B, SMP 1'; }
         setView('result', N - 1); page3.classList.add('stamped');
+        focusTitle();
+        openResult({ instant: true, from: $('rOpen') });
+        return;
       }
       focusTitle();
     },
