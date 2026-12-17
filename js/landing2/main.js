@@ -1,17 +1,17 @@
 // Landing v2 glue: dusk sky -> back-to-back characters -> flash -> 3D classroom -> desk paper quiz flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=dca27cd68a';
-import { createDeskPaper } from './desk-paper.js?v=dca27cd68a';
-import { createQuiz } from './quiz.js?v=dca27cd68a';
-import { createResultPage } from './result-page.js?v=dca27cd68a';
-import { createCheckout } from './checkout.js?v=dca27cd68a';
-import { initReviews } from './reviews.js?v=dca27cd68a';
-import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=dca27cd68a';
-import { initSections } from '../landing/sections.js?v=dca27cd68a';
-import { initBukti } from './bukti.js?v=dca27cd68a';
-import { createSkySea } from './sky-sea.js?v=dca27cd68a';
-import { createRibbons } from './ribbons.js?v=dca27cd68a';
-import { createSkyLayers } from './sky-layers.js?v=dca27cd68a';
-import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=dca27cd68a';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=1616fe2d59';
+import { createDeskPaper } from './desk-paper.js?v=1616fe2d59';
+import { createQuiz } from './quiz.js?v=1616fe2d59';
+import { createResultPage } from './result-page.js?v=1616fe2d59';
+import { createCheckout } from './checkout.js?v=1616fe2d59';
+import { initReviews } from './reviews.js?v=1616fe2d59';
+import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=1616fe2d59';
+import { initSections } from '../landing/sections.js?v=1616fe2d59';
+import { initBukti } from './bukti.js?v=1616fe2d59';
+import { createSkySea } from './sky-sea.js?v=1616fe2d59';
+import { createRibbons } from './ribbons.js?v=1616fe2d59';
+import { createSkyLayers } from './sky-layers.js?v=1616fe2d59';
+import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=1616fe2d59';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -221,7 +221,7 @@ function startSky() {
   } catch (e) { console.warn('sky unavailable', e); S.sky = null; }
 }
 async function startCharacters() {
-  const m = await import('./hero-scene.js?v=dca27cd68a');
+  const m = await import('./hero-scene.js?v=1616fe2d59');
   S.hs = await m.createHeroScene({ canvas: $('chars'), container: stage, isMobile: isMob(), rigDebug, sunHex: S.scene.sun.colorHex });
   S.hs.update(0, { close: 0, light: 0 }); S.hs.render();
   S.rb = createRibbons({ back: $('ribbonBack'), front: $('ribbonFront') });
@@ -229,7 +229,7 @@ async function startCharacters() {
   hero.classList.add('chars-on');
 }
 async function startClassroom() {
-  const mod = await import('../scene/classroom3d.js?v=dca27cd68a');
+  const mod = await import('../scene/classroom3d.js?v=1616fe2d59');
   S.c3d = await mod.init({ container: stage, canvas: canvasGL, sceneData: S.scene, startAt: wantedState === 'hero' ? 'hero' : 'desk',
     glbUrl: 'assets/3d/classroom.glb', dracoPath: 'vendor/three/addons/libs/draco/gltf/', onFrame: () => {} });
   S.c3d.setPaused('story', S.state === 'story' && S.p < 0.78);

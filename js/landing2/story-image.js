@@ -1,8 +1,8 @@
 // The Peta Minat as a 1080x1920 Instagram Story image, drawn on a canvas in the browser.
 // Nothing is uploaded: the image only leaves the device when the reader shares or saves it.
 // Layout keeps the important parts inside Instagram's safe area (about 250 px free at the top and bottom).
-import { STRENGTHS, TYPES } from './quiz-data.js?v=dca27cd68a';
-import { ICONS, COLORS, radius, corner, labelLines } from './hexagon.js?v=dca27cd68a';
+import { STRENGTHS, TYPES } from './quiz-data.js?v=1616fe2d59';
+import { ICONS, COLORS, radius, corner, labelLines } from './hexagon.js?v=1616fe2d59';
 
 const W = 1080, H = 1920;
 const ASSET = 'assets/img/result/';
