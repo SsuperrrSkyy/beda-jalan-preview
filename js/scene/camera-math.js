@@ -57,10 +57,14 @@ export function portraitPose(scene, aspect, boardFrac = 0.6, boardY = 0.3) {
   return { pos: sq.position.slice(), quat: pitchQuat(down), fov, portrait: true, downDeg: down, cam: sq };
 }
 
+let _heroScene = null, _heroW = 0, _heroH = 0, _heroMob = false, _heroRes = null;
 export function heroPose(scene, W, H, mobilePoster) {
+  const mob = !!mobilePoster;
+  if (scene === _heroScene && W === _heroW && H === _heroH && mob === _heroMob) return _heroRes;
   const A = W / H;
-  if (A < PORTRAIT_ASPECT) return portraitPose(scene, A);
-  return camPose(scene.cameras[mobilePoster ? 'Cam_Hero_Square' : 'Cam_Hero'], A);
+  _heroScene = scene; _heroW = W; _heroH = H; _heroMob = mob;
+  _heroRes = A < PORTRAIT_ASPECT ? portraitPose(scene, A) : camPose(scene.cameras[mob ? 'Cam_Hero_Square' : 'Cam_Hero'], A);
+  return _heroRes;
 }
 // the camera the *poster image itself* was rendered with, for the same container
 export function posterPose(scene, W, H, mobilePoster) {
@@ -76,11 +80,15 @@ export function deskSheetHeight(scene, W, H) {
 export const deskPhotoPose = (scene, W, H) => camPose(scene.cameras.Cam_Desk, W / H);
 // the live camera at the desk: straight above the paper like the photo, field of view narrowed so the sheet is
 // deskSheetHeight tall and centred, i.e. exactly the framing the page gives the scaled photo (no jump at the swap)
+let _deskScene = null, _deskW = 0, _deskH = 0, _deskRes = null;
 export function deskPose(scene, W, H) {
+  if (scene === _deskScene && W === _deskW && H === _deskH) return _deskRes;
   const def = scene.cameras.Cam_Desk, pa = scene.paperAnchor;
   const h = def.position[1] - pa.center[1];
   const fov = (2 * Math.atan((pa.size[1] * H) / (2 * h * deskSheetHeight(scene, W, H)))) / DEG;
-  return { pos: [pa.center[0], def.position[1], pa.center[2]], quat: def.quaternion.slice(), fov, cam: def };
+  _deskScene = scene; _deskW = W; _deskH = H;
+  _deskRes = { pos: [pa.center[0], def.position[1], pa.center[2]], quat: def.quaternion.slice(), fov, cam: def };
+  return _deskRes;
 }
 
 export const boardCorners = (scene) => scene.chalkboard.corners_TL_TR_BR_BL;

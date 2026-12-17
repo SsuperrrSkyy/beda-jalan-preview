@@ -52,20 +52,18 @@
 .hasil .sr, .h-face-name, .h-dock legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hasil svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- the room: sharp on the first screen, blurred behind the rest ---------- */
-.h-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--night); }
-.h-backdrop img { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; filter: blur(30px) saturate(1.25); opacity: .9; }
+/* ---------- the room: sharp on the first screen, pre-blurred canvas behind the rest ---------- */
+.h-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--night); contain: strict; }
+.h-backdrop-cv { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; opacity: .9; display: none; }
+.h-backdrop.has-cv .h-backdrop-cv { display: block; }
+.h-backdrop.has-cv img { display: none; }
+.h-backdrop img { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; filter: blur(22px) saturate(1.2); opacity: .9; }
 .h-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 14, 56, .6), rgba(20, 14, 56, .74)); }
 .h-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 110px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 110px), transparent); }
 .h-scene-img {
   position: absolute; left: var(--ix); top: var(--iy); width: var(--iw); height: var(--ih); max-width: none; object-fit: cover;
   opacity: 0; transition: opacity .45s ease .45s;           /* the old picture leaves only once the new one is in */
-  /* soft edges: where the picture does not reach the edge of the screen it melts into the blurred copy */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent);
-  mask-composite: intersect;
 }
 .h-scene-img.on { z-index: 1; opacity: 1; transition-delay: 0s; }
 /* where the picture does not cover the screen (portrait tablets), the same room, blurred, fills around it */
@@ -73,9 +71,11 @@
 .hasil.is-loose .h-scene::before { display: block; }
 .hasil.is-loose .h-scene-img {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent); }
-/* the Story's soft wash of colour around the figures, in the type's colour (Dua Dunia: teal left, gold right) */
-.h-wash { position: absolute; inset: 0; z-index: 2; mix-blend-mode: soft-light;
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect; }
+/* the Story's soft wash of colour around the figures, in the type's colour (alpha-blended: zero full-screen soft-light readback) */
+.h-wash { position: absolute; inset: 0; z-index: 2; opacity: .42;
   background: radial-gradient(calc(var(--fw) * .9 + 120px) calc((var(--fb) - var(--ft)) * .75 + 80px) at var(--fx) calc((var(--ft) + var(--fb)) / 2), var(--wash), transparent); }
 .hasil[data-type="dd"] .h-wash {
   background: radial-gradient(calc(var(--fw) * .55 + 80px) calc((var(--fb) - var(--ft)) * .75 + 80px) at calc(var(--fx) - var(--fw) * .3) calc((var(--ft) + var(--fb)) / 2), rgba(46, 181, 192, .55), transparent),
@@ -102,12 +102,13 @@
   padding: env(safe-area-inset-top) max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left));
   transition: background-color .3s, box-shadow .3s;
 }
-.hasil.scrolled .h-bar { background: rgba(20, 14, 54, .6); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 1px 0 rgba(255, 255, 255, .1); }
+.hasil.scrolled .h-bar { background: rgba(20, 14, 54, .78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 1px 0 rgba(255, 255, 255, .1); }
 .h-back, .h-ibtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 999px;
-  background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); cursor: pointer; transition: background-color .2s;
 }
+.hasil.scrolled .h-back, .hasil.scrolled .h-ibtn { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .h-back { justify-self: start; padding: 0 16px 0 12px; font: 650 14.5px/1 var(--font-nav); }
 .h-ibtn { width: 44px; padding: 0; }
 .h-back:hover, .h-ibtn:hover { background: rgba(255, 255, 255, .24); }
@@ -147,11 +148,14 @@
   filter: drop-shadow(0 6px 24px rgba(20, 10, 72, .62));
 }
 .h-lean { display: flex; align-items: center; gap: .9em; margin: calc(var(--fs-type) * .1) 0 0; font: 800 calc(var(--fs-type) * .12 + 7.5px)/1 var(--font-ui); white-space: nowrap; text-shadow: 0 1px 12px rgba(20, 10, 60, .65); }
-.h-lean-bar { position: relative; width: calc(var(--fs-type) * 1.3 + 90px); height: .58em; border-radius: 99px; background: var(--sh); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), 0 2px 12px rgba(20, 10, 60, .35); }
-.h-lean-fill { position: absolute; inset: 0 auto 0 0; width: var(--lean); border-radius: 99px 0 0 99px; background: var(--st); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); }
-.h-lean-knob { position: absolute; top: 50%; left: var(--lean); width: 1.25em; height: 1.25em; translate: -50% -50%; border-radius: 50%;
+.h-lean-bar { position: relative; width: calc(var(--fs-type) * 1.3 + 90px); height: .58em; border-radius: 99px; background: var(--sh); box-shadow: 0 2px 12px rgba(20, 10, 60, .35); }
+.h-lean-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); pointer-events: none; }
+.h-lean-track { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.h-lean-fill { position: absolute; inset: 0; width: 100%; background: var(--st); transform-origin: 0 50%; transform: scaleX(var(--lean-f, .5)); }
+.h-lean-knob-wrap { position: absolute; inset: 0; transform: translateX(var(--lean, 50%)); }
+.h-lean-knob { position: absolute; top: 50%; left: 0; width: 1.25em; height: 1.25em; translate: -50% -50%; border-radius: 50%;
   background: radial-gradient(circle, var(--ink) 0 26%, #fff 31%); box-shadow: 0 2px 12px rgba(20, 10, 60, .5); }
-.hasil.reveal .h-lean-fill, .hasil.reveal .h-lean-knob { transition: width 1.1s cubic-bezier(.2, .8, .2, 1), left 1.1s cubic-bezier(.2, .8, .2, 1); }
+.hasil.reveal .h-lean-fill, .hasil.reveal .h-lean-knob-wrap { transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }
 
 /* the name plate at the figures' feet, like the Story's */
 .h-plate {
@@ -208,9 +212,10 @@
   position: absolute; left: var(--cl); top: var(--ct); width: calc(var(--cw) / var(--k, 1)); height: calc(var(--ch) / var(--k, 1)); box-sizing: border-box;
   scale: var(--k, 1); transform-origin: 0 0;
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px 14px; border-radius: 28px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07)), rgba(28, 18, 70, .28);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08)), rgba(28, 18, 70, .32);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   box-shadow: 0 28px 70px -24px rgba(12, 6, 44, .7);
+  contain: layout style paint;
 }
 .hasil:not(.is-poster) .h-hexcard { padding: 22px 18px 18px; gap: 8px; border-radius: 32px; }
 .h-hexcard::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
@@ -224,7 +229,10 @@
 .hg-ring { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 1.2; }
 .hg-spoke { stroke: rgba(255, 255, 255, .17); stroke-width: 1; }
 .hg-fill { opacity: .9; }
-.hg-glow { fill: none; stroke: #fff; stroke-width: 4; opacity: .7; }
+.hg-glow { fill: none; stroke: #fff; stroke-linejoin: round; }
+.hg-glow-3 { stroke-width: 11; opacity: .10; }
+.hg-glow-2 { stroke-width: 7; opacity: .20; }
+.hg-glow-1 { stroke-width: 4.2; opacity: .34; }
 .hg-line { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; }
 .hg-dot { fill: #fff; stroke: none; }
 .hg-dot-in.hx-st, .hg-corner.hx-st .hg-badge { fill: var(--st); }
@@ -244,6 +252,7 @@
   min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, .88);
   font: 650 13.5px/1 var(--font-nav); cursor: pointer; text-shadow: 0 1px 10px rgba(14, 8, 48, .8); }
 .h-cue svg { width: 18px; height: 18px; animation: h-bob 2.2s ease-in-out infinite; }
+.hasil.scrolled .h-cue svg { animation-play-state: paused; }
 .hasil.is-wide .h-cue { display: inline-flex; scale: var(--k, 1); transform-origin: 50% 100%; }
 @keyframes h-bob { 50% { transform: translateY(3px); } }
 
@@ -251,6 +260,7 @@
 .h-more { position: relative; z-index: 1; }
 .h-wrap { width: min(1120px, 100% - 2 * var(--pad)); margin-inline: auto; }
 .h-sec { padding-block: clamp(40px, 6.5vw, 88px); }
+.h-strengths, .h-match, .h-next, .h-story { content-visibility: auto; contain-intrinsic-size: auto 480px; }
 .h-intro-sec { padding-block: 40px 0; }
 .h-intro-sec .h-core { max-width: 32ch; font-size: clamp(21px, 5.6vw, 28px); }
 .h-label { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; color: rgba(255, 255, 255, .86); font: 700 12px/1 var(--font-ui); letter-spacing: .2em; text-transform: uppercase; }
@@ -415,7 +425,7 @@
 .h-phone-wait { position: absolute; inset: 46% 0 auto; margin: 0; text-align: center; font: 600 14px/1.4 var(--font-ui); opacity: 0; transition: opacity .3s; }
 .h-phone-screen[aria-busy="true"] .h-phone-wait { opacity: 1; }
 
-.h-foot { padding-block: 30px calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, .1); color: var(--faint); font: 500 13px/1.5 var(--font-ui); }
+.h-foot { padding-block: 30px calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, .1); color: var(--faint); font: 500 13px/1.5 var(--font-ui); content-visibility: auto; contain-intrinsic-size: auto 100px; }
 .h-foot p { margin: 0; }
 .h-foot img { display: inline-block; vertical-align: -3px; filter: brightness(0) invert(1); opacity: .85; }
 .h-foot .preview-note { margin-top: 6px; }
@@ -424,10 +434,10 @@
 .hasil.reveal .h-sec > .h-wrap { opacity: 0; transform: translateY(28px); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
 .hasil.reveal .h-sec.seen > .h-wrap { opacity: 1; transform: none; }
 .hasil.opening { animation: h-in .45s ease both; }
-.hasil.opening .h-scene { animation: h-zoom 1.8s cubic-bezier(.2, .7, .2, 1) both; }
+.hasil.opening .h-scene { will-change: transform; animation: h-zoom 1.15s cubic-bezier(.2, .7, .2, 1) both; }
 .hasil.opening .h-who { animation: h-rise .7s .12s both; }
 .hasil.opening .h-kicker { animation: h-rise .7s .2s both; }
-.hasil.opening .h-type { animation: h-rise .8s .28s cubic-bezier(.2, .8, .2, 1) both; }
+.hasil.opening .h-type { will-change: transform, opacity; animation: h-rise .8s .28s cubic-bezier(.2, .8, .2, 1) both; }
 .hasil.opening .h-lean { animation: h-rise .7s .42s both; }
 .hasil.opening .h-plate { animation: h-pop .6s .7s cubic-bezier(.3, 1.4, .5, 1) both; }
 .hasil.opening .h-hexcard, .hasil.opening .h-aside { animation: h-rise .8s .45s cubic-bezier(.2, .8, .2, 1) both; }
@@ -468,7 +478,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hasil.opening, .hasil.closing, .hasil.opening *, .h-cue svg { animation: none !important; }
-  .hasil.reveal .h-sec > .h-wrap, .h-scene-img, .h-lean-fill, .h-lean-knob { transition: none !important; }
+  .hasil.reveal .h-sec > .h-wrap, .h-scene-img, .h-lean-fill, .h-lean-knob-wrap { transition: none !important; }
 }
 html.reduced .hasil.opening, html.reduced .hasil.opening *, html.reduced .h-cue svg { animation: none !important; }
 html.reduced .h-scene-img { transition: none !important; }
@@ -484,6 +494,7 @@ html.reduced .h-scene-img { transition: none !important; }
   .h-backdrop, .h-bar, .h-dock, .h-cue, .h-wash, .h-scrim, .h-story, .h-next-acts, .h-packages, .h-next-foot, .h-track-pill, .h-see, .h-intro-sec, .h-mini-cap, .h-mini, .h-more > .h-dock-wrap, .co-backdrop, .legal-backdrop { display: none !important; }
   .hasil :focus, .hasil :focus-visible { outline: none !important; }
   .hasil .h-sec > .h-wrap { opacity: 1 !important; transform: none !important; }
+  .hasil .h-sec, .hasil .h-foot { content-visibility: visible !important; }
   .hasil .h-wrap { width: auto; }
   /* page 1: title and intro on the left, the photo of the room on the right, the hexagon under both */
   .hasil .h-stage { display: grid; grid-template-columns: minmax(0, 1fr) 64mm; grid-template-areas: "title photo" "intro photo" "hex hex"; column-gap: 9mm; height: auto; min-height: 0; padding: 0; }
@@ -577,9 +588,7 @@ html.reduced .h-scene-img { transition: none !important; }
   gap: 14px;
   padding: 18px 22px 16px;
   border-bottom: 1px solid #E8EDF4;
-  background: rgba(255, 255, 255, .95);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, .98);
 }
 .co-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .co-brand img { flex: none; height: 28px; width: auto; }

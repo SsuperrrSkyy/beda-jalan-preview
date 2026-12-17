@@ -1,14 +1,17 @@
-import { deskPhotoPose, deskSheetHeight, homography, matrix3d, paperCorners, projectAll, rectCorners } from '../scene/camera-math.js?v=ed2c83c6ab';
+import { deskPhotoPose, deskSheetHeight, homography, matrix3d, paperCorners, projectAll, rectCorners } from '../scene/camera-math.js?v=faf6005a95';
 
 // The photograph and the DOM sheet share the same camera projection. Resize the
 // photograph first, then apply that exact screen-space mapping to its paper corners.
 export function createDeskPaper({ hero, poster, layer, sheet }) {
-  let anchor;
+  let anchor, lastW = 0, lastH = 0, roRaf = 0;
 
-  function layout() {
-    if (layer.hidden) return;
-    const { clientWidth: width, clientHeight: height } = layer;
-    if (!width || !height) return;
+  function layout(knownW = 0, knownH = 0) {
+    roRaf = 0;
+    if (layer.hidden || !anchor) return;
+    const width = knownW > 0 ? knownW : layer.clientWidth;
+    const height = knownH > 0 ? knownH : layer.clientHeight;
+    if (!width || !height || (width === lastW && height === lastH)) return;
+    lastW = width; lastH = height;
     const { quad, photoW, photoH, scene } = anchor;
     const { x: left, y: top } = quad[0];
     const { x: right, y: bottom } = quad[2];
@@ -32,7 +35,17 @@ export function createDeskPaper({ hero, poster, layer, sheet }) {
     poster.style.setProperty('--desk-h', `${photoH * scale}px`);
     sheet.style.setProperty('--sw', `${contentW}px`);
     sheet.style.setProperty('--sh', `${contentH}px`);
-    sheet.style.transform = matrix3d(homography(rectCorners(0, 0, contentW, contentH), projected));
+    // Fast 2D compositor path when projected sheet is an axis-aligned rectangle (top-down Cam_Desk); fallback to matrix3d if skewed
+    const isRect =
+      Math.abs(projected[0].y - projected[1].y) < 0.5 &&
+      Math.abs(projected[3].y - projected[2].y) < 0.5 &&
+      Math.abs(projected[0].x - projected[3].x) < 0.5 &&
+      Math.abs(projected[1].x - projected[2].x) < 0.5 &&
+      Math.abs((projected[1].x - projected[0].x) - contentW) < 1 &&
+      Math.abs((projected[3].y - projected[0].y) - contentH) < 1;
+    sheet.style.transform = isRect
+      ? `translate3d(${projected[0].x.toFixed(1)}px,${projected[0].y.toFixed(1)}px,0)`
+      : matrix3d(homography(rectCorners(0, 0, contentW, contentH), projected));
   }
 
   // show one page of the sheet (kop, question or Peta Minat); the others stay hidden and inert
@@ -43,12 +56,15 @@ export function createDeskPaper({ hero, poster, layer, sheet }) {
   }
 
   function open(scene) {
+    // Read stage dimensions before toggling paper-on-desk / layer.hidden to avoid a forced synchronous layout
+    const preW = hero.clientWidth, preH = hero.clientHeight;
     const photoW = poster.naturalWidth || poster.width;
     const photoH = poster.naturalHeight || poster.height;
     anchor = { scene, photoW, photoH, quad: projectAll(deskPhotoPose(scene, photoW, photoH), photoW, photoH, paperCorners(scene)) };
+    lastW = 0; lastH = 0;
     hero.classList.add('paper-on-desk');
     layer.hidden = false;
-    layout();
+    layout(preW, preH);
   }
 
   function close() {
@@ -72,6 +88,9 @@ export function createDeskPaper({ hero, poster, layer, sheet }) {
     }
   }
 
-  new ResizeObserver(layout).observe(hero);
+  new ResizeObserver(() => {
+    if (layer.hidden || roRaf) return;
+    roRaf = requestAnimationFrame(layout);
+  }).observe(hero);
   return { open, close, showPage, trap };
 }

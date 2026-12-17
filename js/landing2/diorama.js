@@ -19,12 +19,15 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   const frozen = params.has('t') ? parseFloat(params.get('t')) || 0 : null;
   const still = reduced || frozen !== null;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const maxDpr = 1.5;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
   const el = 30 * D2R, az = 45 * D2R, DIST = 40;
@@ -39,8 +42,9 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   const sun = new THREE.DirectionalLight(0xfff2db, 3.2);
   sun.position.set(-0.417, 0.61, 0.674).multiplyScalar(22);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 60 });
+  const shadowRes = 768;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
+  Object.assign(sun.shadow.camera, { left: -7.8, right: 7.8, top: 7.8, bottom: -7.8, near: 1, far: 55 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;
@@ -77,16 +81,34 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   const island = new THREE.Group(); // posed group (float, sway, tilt)
   scene.add(island);
 
-  const draco = new DRACOLoader();
-  draco.setDecoderPath(new URL('../../vendor/three/addons/libs/draco/gltf/', import.meta.url).href);
-  const loader = new GLTFLoader();
-  loader.setDRACOLoader(draco);
+  const dracoPath = new URL('../../vendor/three/addons/libs/draco/gltf/', import.meta.url).href;
+  let draco = null, loader = null, dracoTimer = 0, inFlight = 0, disposed = false;
+  function getLoader() {
+    if (dracoTimer) { clearTimeout(dracoTimer); dracoTimer = 0; }
+    if (!loader) {
+      draco = new DRACOLoader();
+      draco.setDecoderPath(dracoPath);
+      loader = new GLTFLoader();
+      loader.setDRACOLoader(draco);
+    }
+    return loader;
+  }
+  function releaseDraco() {
+    if (dracoTimer) { clearTimeout(dracoTimer); dracoTimer = 0; }
+    if (draco) { draco.dispose(); draco = null; }
+    loader = null;
+  }
+  function scheduleDracoRelease() {
+    if (inFlight > 0 || !draco) return;
+    if (cache.size >= 3) { releaseDraco(); return; }
+    dracoTimer = setTimeout(() => { if (inFlight === 0) releaseDraco(); }, 6000);
+  }
   const cache = new Map(); // url -> Promise<entry>
 
   // ---------------------------------------------------------------- scene entries
   function prepare(gltf) {
     const root = gltf.scene;
-    const e = { root, chars: [], swings: [], sways: [], spins: [], floats: [], waves: [], water: null, ripples: null, rip2: null, ripU: [], mats: new Set(), base: new Map(), markers: [], fit: null };
+    const e = { root, chars: [], swings: [], sways: [], spins: [], floats: [], waves: [], water: null, ripples: null, rip2: null, ripU: [], mats: new Set(), base: new Map(), markers: [], fit: null, compiled: false };
     root.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = o.name !== 'Water' && o.name !== 'Ripples';
@@ -98,7 +120,7 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
       else if (n.startsWith('Sway_')) e.sways.push(o);
       else if (n.startsWith('Spin_')) e.spins.push(o);
       else if (n.startsWith('Float_')) e.floats.push(o);
-      else if (n.startsWith('Wave_')) e.waves.push(o);
+      else if (n.startsWith('Wave_')) { o.userData.isMega = /Mega/i.test(n); e.waves.push(o); }
       else if (n === 'Water') e.water = o;
       else if (n === 'Ripples') e.ripples = o;
     });
@@ -110,9 +132,9 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRx = position.x;');
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRx;\nuniform float uOff;').replace('void main() {', 'void main() {\n if (abs(vRx + uOff) > 4.6) discard;');
         };
-        mat.customProgramCacheKey = () => 'rip' + uOff.id;
+        mat.customProgramCacheKey = () => 'rip';
       };
-      const u1 = { value: 0, id: 1 }, u2 = { value: -3, id: 2 };
+      const u1 = { value: 0 }, u2 = { value: -3 };
       e.ripples.material = e.ripples.material.clone();
       clip(e.ripples.material, u1);
       e.rip2 = e.ripples.clone();
@@ -146,15 +168,21 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
       e.markers.push({ c, g, pin, ring, rm, ext: ext * 3.0, v: 0, top: top + 0.3, phase: i * 1.7, role });
     });
 
-    // fit box in camera space (rest pose)
+    // fit box in camera space using 8-corner mesh bounding boxes (80 transforms instead of ~95K vertex loop)
     root.updateMatrixWorld(true);
-    const inv = camera.matrixWorldInverse, v = new THREE.Vector3();
+    const inv = camera.matrixWorldInverse, v = new THREE.Vector3(), m4 = new THREE.Matrix4();
+    const markerParents = new Set();
+    e.markers.forEach((m) => { markerParents.add(m.g); markerParents.add(m.pin); });
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     root.traverse((o) => {
-      if (!o.isMesh || e.markers.some((m) => m.g === o.parent || m.pin === o.parent)) return;
-      const pos = o.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+      if (!o.isMesh || markerParents.has(o.parent)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      if (!bb) return;
+      m4.multiplyMatrices(inv, o.matrixWorld);
+      const xs = [bb.min.x, bb.max.x], ys = [bb.min.y, bb.max.y], zs = [bb.min.z, bb.max.z];
+      for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+        v.set(xs[ix], ys[iy], zs[iz]).applyMatrix4(m4);
         if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
         if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
       }
@@ -164,8 +192,24 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   }
 
   function load(u) {
-    if (!cache.has(u)) cache.set(u, loader.loadAsync(u).then(prepare).catch((err) => { cache.delete(u); throw err; }));
+    if (!cache.has(u)) {
+      inFlight++;
+      const p = getLoader().loadAsync(u).then(prepare).catch((err) => { cache.delete(u); throw err; }).finally(() => {
+        inFlight--;
+        if (!disposed) scheduleDracoRelease();
+      });
+      cache.set(u, p);
+    }
     return cache.get(u);
+  }
+
+  function precompile(e) {
+    if (e.compiled || disposed) return;
+    const attached = e.root.parent === island;
+    if (!attached) island.add(e.root);
+    renderer.compile(scene, camera);
+    if (!attached) island.remove(e.root);
+    e.compiled = true;
   }
 
   function setOpacity(e, a) {
@@ -190,17 +234,26 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
     if (cur) island.remove(cur.root);
     cur = e;
     island.add(e.root);
+    shadowDirty = true;
     applyFit(e);
   }
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let scrollYaw = 0, scrollTarget = 0;
+  let scrollYaw = 0, scrollTarget = 0, scrollRaf = 0;
   const fine = window.matchMedia('(pointer: fine)').matches;
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3();
+  const cRect = { left: 0, top: 0, width: 1, height: 1, bottom: 1 };
+
+  function refreshRect() {
+    const r = canvas.getBoundingClientRect();
+    cRect.left = r.left; cRect.top = r.top;
+    cRect.width = Math.max(1, r.width); cRect.height = Math.max(1, r.height);
+    cRect.bottom = r.bottom;
+  }
 
   function updateScrollTarget() {
-    const r = canvas.getBoundingClientRect();
-    const p = clamp(1 - r.bottom / ((window.innerHeight || 1) + r.height), 0, 1);
+    refreshRect();
+    const p = clamp(1 - cRect.bottom / ((window.innerHeight || 1) + cRect.height), 0, 1);
     scrollTarget = (-12 + 24 * p) * D2R;
   }
 
@@ -229,7 +282,7 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
       o.rotation.y = Math.sin((t / 5) * TAU + i) * 4 * D2R;
     });
     e.waves.forEach((o, i) => {
-      const mega = /Mega/i.test(o.name);
+      const mega = o.userData.isMega;
       o.rotation.y = Math.sin(t * (mega ? 0.8 : 1.2) * TAU + i) * (mega ? 9 : 20) * D2R;
     });
     if (e.water?.material) e.water.material.color.setScalar(0.97 + 0.03 * Math.sin((t / 3.5) * TAU));
@@ -298,13 +351,12 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   }
 
   // ---------------------------------------------------------------- sizing + loop
-  const fitBase = { w: 1, h: 1 };
-  function resize() {
-    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h, false);
+  let lastW = 0, lastH = 0, lastDpr = 0, needsResize = false, resizeRaf = 0;
+  let shadowTick = 0, shadowDirty = true;
+
+  function updateCamera(w, h) {
     const f = fitFor?.fit;
-    if (!f) { renderer.render(scene, camera); return; }
+    if (!f) return false;
     const aspect = w / h;
     const halfH = Math.max(f.bw / 0.88 / aspect, f.bh / 0.9) / 2;
     camera.left = -halfH * aspect + f.cx;
@@ -312,6 +364,21 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
     camera.top = halfH + f.cy;
     camera.bottom = -halfH + f.cy;
     camera.updateProjectionMatrix();
+    return true;
+  }
+
+  function resize(rect) {
+    if (visible) refreshRect();
+    const w = Math.max(1, Math.round(rect && rect.width > 0 ? rect.width : canvas.clientWidth));
+    const h = Math.max(1, Math.round(rect && rect.height > 0 ? rect.height : canvas.clientHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (w !== lastW || h !== lastH || Math.abs(dpr - lastDpr) > 1e-3) {
+      lastW = w; lastH = h; lastDpr = dpr;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+    }
+    needsResize = false;
+    if (!updateCamera(w, h)) renderer.render(scene, camera);
   }
 
   let last = performance.now(), clock = 0, raf = 0, visible = true, running = false;
@@ -322,31 +389,68 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
     clock += dt;
     stepTransition(dt);
     pose(tNow(), dt);
+    if (shadowDirty || tr || (shadowTick & 1) === 0) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowDirty = false;
+    }
+    shadowTick++;
     renderer.render(scene, camera);
   }
   const loop = (now) => { raf = requestAnimationFrame(loop); frame(now); };
   function sync() {
     const want = !still && visible && !document.hidden;
-    if (want && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
-    else if (!want && running) { running = false; cancelAnimationFrame(raf); }
+    if (want && !running) {
+      if (needsResize) resize();
+      running = true; last = performance.now(); raf = requestAnimationFrame(loop);
+    } else if (!want && running) {
+      running = false; cancelAnimationFrame(raf);
+    }
   }
-  const renderOnce = () => { pose(frozen ?? 0, 1); renderer.render(scene, camera); };
-  const io = new IntersectionObserver((en) => { visible = en[en.length - 1].isIntersecting; sync(); }, { threshold: 0 });
+  const renderOnce = () => {
+    if (needsResize) resize();
+    pose(frozen ?? 0, 1);
+    renderer.shadowMap.needsUpdate = true; shadowDirty = false;
+    renderer.render(scene, camera);
+  };
+  const io = new IntersectionObserver((en) => {
+    const was = visible;
+    visible = en[en.length - 1].isIntersecting;
+    if (visible && !was) {
+      if (needsResize) resize();
+      if (!still) updateScrollTarget();
+    }
+    sync();
+  }, { threshold: 0 });
   io.observe(canvas);
   const onVis = () => sync();
   document.addEventListener('visibilitychange', onVis);
-  const ro = new ResizeObserver(() => { resize(); if (!running) renderOnce(); });
+  const ro = new ResizeObserver((entries) => {
+    if (!visible) { needsResize = true; return; }
+    const cr = entries[entries.length - 1]?.contentRect;
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      if (!visible) { needsResize = true; return; }
+      resize(cr);
+      if (!running) renderOnce();
+    });
+  });
   ro.observe(canvas);
 
   const onMove = (ev) => {
-    if (still || !fine || ev.pointerType !== 'mouse') return;
-    const r = canvas.getBoundingClientRect();
-    const nx = ((ev.clientX - r.left) / r.width) * 2 - 1, ny = ((ev.clientY - r.top) / r.height) * 2 - 1;
+    if (still || !fine || ev.pointerType !== 'mouse' || !visible) return;
+    const nx = ((ev.clientX - cRect.left) / cRect.width) * 2 - 1, ny = ((ev.clientY - cRect.top) / cRect.height) * 2 - 1;
     if (Math.abs(nx) <= 1.15 && Math.abs(ny) <= 1.15) { pointer.tx = clamp(nx, -1, 1); pointer.ty = clamp(ny, -1, 1); }
     else pointer.tx = pointer.ty = 0;
   };
   const onLeave = () => { pointer.tx = pointer.ty = 0; };
-  const onScroll = () => updateScrollTarget();
+  const onScroll = () => {
+    if (!visible || scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (visible) updateScrollTarget();
+    });
+  };
   if (!still) {
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
@@ -356,10 +460,16 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   }
 
   // ---------------------------------------------------------------- API
+  const yieldFrame = () => (document.hidden ? Promise.resolve() : new Promise((r) => requestAnimationFrame(r)));
   async function show(u) {
     wantUrl = u;
     const next = await load(u);
-    if (wantUrl !== u) return; // a newer show() superseded this one
+    if (wantUrl !== u || disposed) return; // a newer show() superseded this one
+    if (!next.compiled && !still) {
+      await yieldFrame();
+      if (wantUrl !== u || disposed) return;
+    }
+    precompile(next);
     if (cur === next && !tr) return;
     if (!cur || still || !running) {
       tr = null; trOff = 0; trAlpha = 1;
@@ -385,18 +495,21 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
   resize();
   if (url) await show(url);
   sync();
-  if (!url) renderer.render(scene, camera);
+  if (!url) { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
 
   if (frozen !== null) {
-    window.__diorama = { setT(t) { stepTransition(1); pose(t, 1); renderer.render(scene, camera); } };
+    window.__diorama = { setT(t) { stepTransition(1); pose(t, 1); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } };
   }
 
   return {
     show,
     highlight,
     dispose() {
+      disposed = true;
       running = false;
       cancelAnimationFrame(raf);
+      if (resizeRaf) { cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
+      if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
       io.disconnect(); ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('pointermove', onMove);
@@ -404,8 +517,9 @@ export async function createDiorama({ canvas, reduced = false, url = null }) {
       window.removeEventListener('scroll', onScroll);
       cache.forEach((p) => p.then((e) => e.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } })).catch(() => {}));
       [blobTex, ringTex, ringGeo, coneGeo, ballGeo, dotGeo, blob.geometry, blob.material].forEach((r) => r.dispose?.());
-      draco.dispose();
+      releaseDraco();
       renderer.dispose();
+      renderer.forceContextLoss();
     },
   };
 }

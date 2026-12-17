@@ -3,11 +3,11 @@
 // card, all over a 3D room of the profession (3d/build_chibi.py --scene --frame wide|tall). The first screen is placed
 // around where the figures stand in that render, so the hexagon is on it without scrolling at any window size.
 // Everything is computed here from the answers. The biodata (nickname, class) is shown but never stored or sent.
-import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=ed2c83c6ab';
-import { SHARE_UTM, PROMO, PACKAGES } from './config.js?v=ed2c83c6ab';
-import { formatRupiah } from './checkout.js?v=ed2c83c6ab';
-import { hexGlassSVG, ICONS } from './hexagon.js?v=ed2c83c6ab';
-import { renderStory, preloadStory } from './story-image.js?v=ed2c83c6ab';
+import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=faf6005a95';
+import { SHARE_UTM, PROMO, PACKAGES } from './config.js?v=faf6005a95';
+import { formatRupiah } from './checkout.js?v=faf6005a95';
+import { hexGlassSVG, ICONS } from './hexagon.js?v=faf6005a95';
+import { renderStory, preloadStory } from './story-image.js?v=faf6005a95';
 
 // the photo: a chibi in the outfit and the room of a profession that fits the result (not personal data; this tab only)
 const AVATAR_KEY = 'bjst.avatar', PROF_KEY = 'bjst.profesi';
@@ -44,19 +44,59 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
   const $ = (id) => document.getElementById(id);
   const root = $('hasil'), stage = $('hStage'), bar = root.querySelector('.h-bar'), titleBox = root.querySelector('.h-titleblock');
   const card = root.querySelector('.h-hexcard'), dock = $('hDock'), dockLow = $('hDockLow'), aside = $('hAside');
-  const shots = [...root.querySelectorAll('.h-scene-img')], blur = root.querySelector('.h-backdrop img');
+  const shots = [...root.querySelectorAll('.h-scene-img')], backdropBox = root.querySelector('.h-backdrop');
+  const backdropCv = root.querySelector('.h-backdrop-cv'), blur = root.querySelector('.h-backdrop img');
   const sections = [...root.querySelectorAll('.h-sec')];
   let isOpen = false, busy = false, pushed = false, returnTo = null, madeInert = [], openTimer = 0, leanTimer = 0;
   let answers = [], nama = '', kelas = '', email = '', telepon = '', type = 'dd', prof = null, profOpts = [], avatar = 'berdua', profId = '', lean = 50;
   let selectedPkgId = 'rb-master-to', lastOrder = null;
-  let geo = { mode: '', frame: '', ft: 0 }, hiRes = false;
+  let geo = { mode: '', frame: '', ft: 0 }, hiRes = false, lastLayoutW = 0;
   try {
     const a = sessionStorage.getItem(AVATAR_KEY); if (a in AVATARS) avatar = a;
     profId = sessionStorage.getItem(PROF_KEY) || '';
   } catch { /* storage blocked */ }
   if (location.hash === HASH) history.replaceState(history.state, '', location.pathname + location.search);   // a reload: the page starts closed
 
-  // ---- the room: two pictures, the new one fades in over the old once it is decoded; a blurred copy behind the rest
+  // ---- the room: two pictures, the new one fades in over the old once it is decoded; a pre-blurred tiny canvas behind the rest
+  function paintBackdrop(imgEl) {
+    if (!backdropCv || !imgEl.naturalWidth) return false;
+    try {
+      const iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+      const outW = iw >= ih ? 160 : 96;
+      const outH = Math.max(16, Math.round((outW * ih) / iw));
+      // 3-step mipmap downscale + smooth upscale reproduces blur(30px) with zero live CSS filter cost (<120 KB VRAM)
+      const temps = [];
+      let src = imgEl, sw = iw, sh = ih;
+      for (let k = 0; k < 3; k++) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(10, Math.round(outW / Math.pow(2, k + 1)));
+        c.height = Math.max(10, Math.round(outH / Math.pow(2, k + 1)));
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(src, 0, 0, sw, sh, 0, 0, c.width, c.height);
+        temps.push(c);
+        src = c; sw = c.width; sh = c.height;
+      }
+      for (let k = temps.length - 2; k >= 0; k--) {
+        const c = temps[k], g = c.getContext('2d');
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(temps[k + 1], 0, 0, c.width, c.height);
+      }
+      backdropCv.width = outW;
+      backdropCv.height = outH;
+      const ctx = backdropCv.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(temps[0], 0, 0, outW, outH);
+      for (const c of temps) { c.width = 0; c.height = 0; }
+      backdropBox?.classList.add('has-cv');
+      return true;
+    } catch {
+      return false;
+    }
+  }
   let front = 0, want = '';
   function setScene(src) {
     want = src;
@@ -70,7 +110,10 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
       next.classList.add('on');
       shots[front].classList.remove('on');
       front = 1 - front;
-      blur.src = src;
+      if (!paintBackdrop(pre)) {
+        backdropBox?.classList.remove('has-cv');
+        blur.src = src;
+      }
       root.style.setProperty('--scene', `url("${src}")`);
     };
     pre.decode().then(done, () => { if (pre.naturalWidth) done(); });            // a failed download keeps the room already shown
@@ -136,6 +179,7 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     $('hWhoIn').innerHTML = Object.keys(AVATARS).map((w) => face('avatar', w, WHO[w], `data-who="${w}"`)).join('');
     $('hProfIn').innerHTML = profOpts.map((id) => face('profesi', id, PROFESI[id].name, `data-prof="${id}"`)).join('');
     $('hHex').innerHTML = hexGlassSVG(prof.values, prof.top, { id: 'hg', title: `Hexagon kekuatanmu. Paling menonjol: ${top.map((s) => s.name).join(', ')}.` });
+    hexAr = 0; hexMode = '';
     $('hTop').innerHTML = top.map((s, k) => `<li class="is-${s.side}"><span class="h-top-n" aria-hidden="true">0${k + 1}</span>`
       + `<span class="h-top-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="${ICONS[s.id]}"/></svg></span>`
       + `<div><span class="h-top-rank">${RANK[k]}</span><b>${esc(s.name)}</b><p>${esc(s.desc)}</p></div></li>`).join('');
@@ -192,8 +236,12 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
   }
   function showLean(now) {
     clearTimeout(leanTimer);
-    root.style.setProperty('--lean', `${now || reduced ? lean : 50}%`);
-    if (!now && !reduced) leanTimer = setTimeout(() => root.style.setProperty('--lean', `${lean}%`), 750);
+    const apply = (v) => {
+      root.style.setProperty('--lean', `${v}%`);
+      root.style.setProperty('--lean-f', (v / 100).toFixed(4));
+    };
+    apply(now || reduced ? lean : 50);
+    if (!now && !reduced) leanTimer = setTimeout(() => apply(lean), 750);
   }
 
   // ---- the first screen, placed around the figures. Picture box (cover), then the title right above the heads (scaled
@@ -201,14 +249,19 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
   function setMode(m) {
     for (const k of ['wide', 'split', 'poster']) root.classList.toggle('is-' + k, m === k);
   }
-  function fitHex() {   // the viewBox hugs the drawing, labels included, so the hexagon gets all of the card's width
+  let hexAr = 0, hexMode = '';
+  function fitHex(mode) {   // the viewBox hugs the drawing, labels included, so the hexagon gets all of the card's width
+    const isPoster = mode === 'poster' ? 'poster' : 'land';
+    if (hexAr && hexMode === isPoster) return hexAr;
     const svg = $('hHex').firstElementChild, g = svg && svg.querySelector('.hg-all');
     let b = null;
     try { b = g && g.getBBox(); } catch { /* not rendered */ }
     if (!b || !b.width) return 1.55;
     const vb = [b.x - 5, b.y - 5, b.width + 10, b.height + 10];
     svg.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
-    return vb[2] / vb[3];
+    hexAr = vb[2] / vb[3];
+    hexMode = isPoster;
+    return hexAr;
   }
   function measureTitle() {
     root.style.setProperty('--ts', '1');
@@ -290,7 +343,7 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
       setMode(m);
       const k = m === 'wide' ? clamp(Math.min(W / 1920, H / 1000), 1, 1.5) : 1;
       st.setProperty('--k', k.toFixed(3));
-      const ar = fitHex(), T = measureTitle();
+      const ar = fitHex(m), T = measureTitle();
       g = m === 'poster' ? poster(W, H, B, P, T, ar) : landscape(m, W, H, B, P, T, ar, k);
       if (g) break;
     }
@@ -307,19 +360,43 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     }
     if (g.frame === 'wide' && g.iw * (window.devicePixelRatio || 1) > 2100) hiRes = true;   // only ever upgrades
     geo = g;
+    lastLayoutW = W;
     updateScene();
   }
-  const relayout = () => { if (isOpen && !raf) raf = requestAnimationFrame(layout); };
+  const relayout = () => {
+    if (!isOpen || raf) return;
+    // Ignore mobile URL bar height-only jitter while scrolled down in poster mode
+    if (geo.mode === 'poster' && root.scrollTop > 40 && Math.abs(stage.clientWidth - lastLayoutW) < 2) return;
+    raf = requestAnimationFrame(layout);
+  };
   addEventListener('resize', relayout);
-  if (document.fonts) { document.fonts.ready.then(relayout); document.fonts.addEventListener?.('loadingdone', relayout); }
+  if (document.fonts) {
+    if (document.fonts.status !== 'loaded') document.fonts.ready.then(() => { hexAr = 0; relayout(); });
+    document.fonts.addEventListener?.('loadingdone', () => { hexAr = 0; relayout(); });
+  }
 
-  // ---- sections come up as they scroll into view; the Story image is made when its section gets close
-  let storyWanted = false;
+  // ---- sections come up as they scroll into view; the Story image waits until scrolling is genuinely idle (>=340ms)
+  let storyWanted = false, storyIdleTimer = 0, storyIdleId = 0, scrollRaf = 0, wasScrolled = false, wasPast = false;
+  function cancelStorySchedule() {
+    clearTimeout(storyIdleTimer); storyIdleTimer = 0;
+    if (storyIdleId && 'cancelIdleCallback' in window) { cancelIdleCallback(storyIdleId); storyIdleId = 0; }
+  }
+  function scheduleStory() {
+    cancelStorySchedule();
+    if (!isOpen || !storyWanted) return;
+    storyIdleTimer = setTimeout(() => {
+      storyIdleTimer = 0;
+      if (!isOpen || !storyWanted) return;
+      const run = () => { storyIdleId = 0; if (isOpen && storyWanted) makeStory().catch(() => {}); };
+      if ('requestIdleCallback' in window) storyIdleId = requestIdleCallback(run, { timeout: 600 });
+      else run();
+    }, 340);
+  }
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); }
   }, { root, rootMargin: '0px 0px -4% 0px' });
   const storyIo = new IntersectionObserver((es) => {
-    if (es.some((e) => e.isIntersecting)) { storyWanted = true; makeStory().catch(() => {}); }
+    if (es.some((e) => e.isIntersecting)) { storyWanted = true; scheduleStory(); }
   }, { root, rootMargin: '0px 0px 500px 0px' });
   function watch() {
     io.disconnect();
@@ -328,9 +405,16 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     storyIo.disconnect(); storyIo.observe($('hStory'));
   }
   root.addEventListener('scroll', () => {
-    const y = root.scrollTop;
-    root.classList.toggle('scrolled', y > 6);
-    root.classList.toggle('past', y > Math.max(80, geo.ft * 0.8));     // the title has gone under the bar: the bar names the type
+    if (storyWanted && !story) scheduleStory();
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      const y = root.scrollTop;
+      const sc = y > 6;
+      const pa = y > Math.max(80, geo.ft * 0.8);
+      if (sc !== wasScrolled) { wasScrolled = sc; root.classList.toggle('scrolled', sc); }
+      if (pa !== wasPast) { wasPast = pa; root.classList.toggle('past', pa); }
+    });
   }, { passive: true });
 
   // ---- open / close
@@ -355,6 +439,7 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     document.body.classList.add('hasil-open');
     root.hidden = false;
     root.scrollTop = 0;
+    wasScrolled = false; wasPast = false;
     root.classList.remove('scrolled', 'past', 'closing');
     layout();
     watch();
@@ -372,7 +457,8 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     busy = true;
     if (pushed && !popped) { pushed = false; history.back(); }
     if (popped) pushed = false;
-    clearTimeout(openTimer); clearTimeout(leanTimer);
+    clearTimeout(openTimer); clearTimeout(leanTimer); cancelStorySchedule();
+    if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
     root.classList.remove('opening');
     if (!reduced) { root.classList.add('closing'); await wait(280); }
     root.hidden = true;

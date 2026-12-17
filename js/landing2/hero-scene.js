@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { FIGURES, LAYOUT, TOUCH_M } from './characters-config.js?v=ed2c83c6ab';
+import { FIGURES, LAYOUT, TOUCH_M } from './characters-config.js?v=faf6005a95';
 
 const FOV = 30, CAMZ = 8, HD = CAMZ * Math.tan(FOV * Math.PI / 360);
 
@@ -50,7 +50,11 @@ void main(){
 // hair locks meet; eyes, brows, mouth, blush and the OSIS badge are painted in the shader.
 const FIG_V = /* glsl */`
 uniform float uTime, uSway, uHairLen, uOutline; uniform vec2 uRes; uniform vec3 uHeadC;
+#ifdef OUTLINE
+varying float vWPy;
+#else
 varying vec3 vWN, vWP, vOP, vON, vSN; varying float vAO;
+#endif
 void main(){
   vec3 p = position;
 #ifdef HAIR_SWAY
@@ -58,38 +62,56 @@ void main(){
   p.x += (sin(uTime*1.15 + p.y*6.) * .55 + sin(uTime*.63 + 1.7) * .45) * .016 * w * uSway;
   p.z += sin(uTime*.82 + 1.3 + p.y*4.) * .010 * w * uSway;
 #endif
+  vec4 wp = modelMatrix * vec4(p, 1.);
+  vec3 wn = normalize(mat3(modelMatrix) * normal);
+  vec4 clip = projectionMatrix * viewMatrix * wp;
+#ifdef OUTLINE
+  vWPy = wp.y;
+  vec2 nc = (projectionMatrix * viewMatrix * vec4(wn, 0.)).xy;
+  clip.xy += normalize(nc + 1e-5) * uOutline * clip.w * 2. / uRes;
+  clip.z += .003 * clip.w;                                   // tuck the hull behind nearby surfaces (no ink through cheeks)
+#else
 #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR)
   vAO = color.r;
 #else
   vAO = 1.;
 #endif
   vOP = p; vON = normal;
-  vec4 wp = modelMatrix * vec4(p, 1.);
   vWP = wp.xyz;
-  vWN = normalize(mat3(modelMatrix) * normal);
+  vWN = wn;
 #ifdef FACE
   vSN = normalize(mat3(modelMatrix) * normalize(p - uHeadC));
 #else
-  vSN = vWN;
+  vSN = wn;
 #endif
-  vec4 clip = projectionMatrix * viewMatrix * wp;
-#ifdef OUTLINE
-  vec2 nc = (projectionMatrix * viewMatrix * vec4(vWN, 0.)).xy;
-  clip.xy += normalize(nc + 1e-5) * uOutline * clip.w * 2. / uRes;
-  clip.z += .003 * clip.w;                                   // tuck the hull behind nearby surfaces (no ink through cheeks)
 #endif
   gl_Position = clip;
 }`;
 const FIG_F = /* glsl */`
+#ifdef OUTLINE
+uniform vec3 uSun, uLine;
+uniform float uLight, uAlpha, uFade0, uFade1;
+varying float vWPy;
+void main(){
+  float a = uAlpha * smoothstep(uFade1, uFade0, vWPy);
+  vec3 lc = mix(uLine, uSun, uLight * .8);
+  gl_FragColor = linearToOutputTexel(vec4(lc, 1.)) * vec4(vec3(a), a);
+}
+#else
 uniform vec3 uAlbedo, uShade, uShadeSkin, uKey, uKeyDir, uSun, uSunDir, uSky, uLine, uIrisA, uIrisB, uBC, uBT, uBB;
 uniform float uBack, uRim, uLight, uAlpha, uFade0, uFade1, uPitch, uHS, uAOk, uBang, uGirl, uSoft;
 uniform vec2 uBS;
 varying vec3 vWN, vWP, vOP, vON, vSN; varying float vAO;
+#if defined(FACE) || defined(BADGE)
 float fill(float d, float aa){ return clamp(.5 - d / aa, 0., 1.); }   // d < 0 inside
-float ell(vec2 p, vec2 r){ return (length(p / r) - 1.) * min(r.x, r.y); }
-vec4 over(vec4 dst, vec3 c, float a){ return vec4(mix(dst.rgb, c, a), max(dst.a, a)); }
+#endif
+#if defined(FACE) || defined(HEADHAIR)
 vec3 headDir(vec3 o){ vec3 b = vec3(o.x, -o.z, o.y); float a = -uPitch, c = cos(a), s = sin(a); return vec3(b.x, b.y*c - b.z*s, b.y*s + b.z*c); }
 vec3 headPos(vec3 o){ return headDir(o) / uHS; }   // head units: x across, y back, z up (3d/build_figures.py)
+#endif
+#ifdef FACE
+float ell(vec2 p, vec2 r){ return (length(p / r) - 1.) * min(r.x, r.y); }
+vec4 over(vec4 dst, vec3 c, float a){ return vec4(mix(dst.rgb, c, a), max(dst.a, a)); }
 // anime face: eyes, brows, mouth (rgb/a), blush (returned separately)
 vec4 face(vec3 h, float facing, float facing2, float nd2y, out float blush){
   vec4 f = vec4(0.); blush = 0.;
@@ -143,6 +165,8 @@ vec4 face(vec3 h, float facing, float facing2, float nd2y, out float blush){
   f = over(f, vec3(.62, .32, .3), .8 * side * fill(rimL, aa));
   return f;
 }
+#endif
+#ifdef BADGE
 // OSIS badge (SMA version: brown tones) on a 2D patch, uv in -1..1
 vec3 osis(vec2 uv, vec3 base){
   float aa = .03;
@@ -165,14 +189,10 @@ vec3 osis(vec2 uv, vec3 base){
   c = mix(c, vec3(.45, .25, .1), fill(max(abs(uv.x) - .7, abs(uv.y + .74) - .1), aa)); // ribbon
   return c;
 }
+#endif
 void main(){
   vec3 n = normalize(vWN), v = normalize(cameraPosition - vWP);
   float a = uAlpha * smoothstep(uFade1, uFade0, vWP.y);
-#ifdef OUTLINE
-  vec3 lc = mix(uLine, uSun, uLight * .8);
-  gl_FragColor = linearToOutputTexel(vec4(lc, 1.)) * vec4(vec3(a), a);
-  return;
-#endif
   vec3 alb = uAlbedo;
 #ifdef BADGE
   vec3 bo = vOP - uBC;
@@ -228,7 +248,8 @@ void main(){
 #endif
   col = mix(col, uSun * 1.15 + alb * .2, uLight * (.35 + .65 * fres));   // the flash floods them with light
   gl_FragColor = linearToOutputTexel(vec4(col, 1.)) * vec4(vec3(a), a);   // premultiplied
-}`;
+}
+#endif`;
 
 // per-material look (names come from 3d/build_figures.py): rim strength and ink colour of the outline
 const LOOK = {
@@ -238,22 +259,28 @@ const LOOK = {
   frame: { rim: 0.4, line: '#2a1210' },
 };
 
-async function loadGLB(url, draco) {
-  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(draco));
-  if (!url.endsWith('.txt')) return loader.loadAsync(url);
-  const b64 = await (await fetch(url)).text();             // some hosts only serve text: base64-packed GLB
-  const bin = atob(b64.trim()); const buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  return loader.parseAsync(buf.buffer, '');
+async function loadGLB(url, dracoPath) {
+  const draco = new DRACOLoader().setDecoderPath(dracoPath);
+  const loader = new GLTFLoader().setDRACOLoader(draco);
+  try {
+    if (!url.endsWith('.txt')) return await loader.loadAsync(url);
+    const b64 = await (await fetch(url)).text();             // some hosts only serve text: base64-packed GLB
+    const bin = atob(b64.trim()); const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return await loader.parseAsync(buf.buffer, '');
+  } finally {
+    draco.dispose();
+  }
 }
 
 export async function createHeroScene({ canvas, container, isMobile, sunHex = '#FFD6A8', glbUrl = FIGURES.url }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'default' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50); camera.position.set(0, 0, CAMZ);
-  const maxDpr = isMobile ? 1.5 : 1.75;
+  const MAX_PX = 3_000_000;
+  const maxDpr = 1.5;
 
   const gltf = await loadGLB(glbUrl, FIGURES.draco);
   const lin = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -350,12 +377,18 @@ export async function createHeroScene({ canvas, container, isMobile, sunHex = '#
   const sparkles = new THREE.Points(sg, new THREE.ShaderMaterial({ vertexShader: SPK_V, fragmentShader: SPK_F, uniforms: su, ...premult }));
   sparkles.renderOrder = 14; sparkles.frustumCulled = false; sparkles.visible = false; scene.add(sparkles);
 
-  const S = { W: 1, H: 1, A: 1, mobile: false, k: 1, g0: 2, footY: 0, contactY: 0, Wd: 1 };
+  const S = { W: 1, H: 1, A: 1, dpr: 0, mobile: false, k: 1, g0: 2, footY: 0, contactY: 0, Wd: 1 };
   const yOf = (frac) => HD - frac * 2 * HD;                 // screen fraction from the top -> world y at z = 0
+  let hidden = false, needsResize = false, resizeRaf = 0, shrinkTimer = 0, shrunk = false;
 
-  function resize() {
-    const rc = container.getBoundingClientRect(); S.W = Math.max(1, Math.round(rc.width)); S.H = Math.max(1, Math.round(rc.height)); S.A = S.W / S.H;
-    const dpr = Math.min(devicePixelRatio || 1, maxDpr);
+  function resize(rect) {
+    if (hidden) { needsResize = true; return; }
+    const rc = rect && rect.width > 0 && rect.height > 0 ? rect : container.getBoundingClientRect();
+    const W = Math.max(1, Math.round(rc.width)), H = Math.max(1, Math.round(rc.height));
+    const baseDpr = Math.min(devicePixelRatio || 1, maxDpr);
+    const dpr = Math.min(baseDpr, Math.sqrt(MAX_PX / (W * H)));
+    if (W === S.W && H === S.H && Math.abs(dpr - S.dpr) < 1e-3 && !shrunk) { needsResize = false; return; }
+    S.W = W; S.H = H; S.A = W / H; S.dpr = dpr; needsResize = false; shrunk = false;
     renderer.setPixelRatio(dpr); renderer.setSize(S.W, S.H, false); camera.aspect = S.A; camera.updateProjectionMatrix(); su.uPx.value = dpr;
     S.mobile = S.A < 0.8; S.Wd = HD * S.A;
     const L = S.mobile ? LAYOUT.mobile : LAYOUT.desktop, boy = FIGURES.boy;
@@ -371,7 +404,30 @@ export async function createHeroScene({ canvas, container, isMobile, sunHex = '#
     renderer.getDrawingBufferSize(shared.uRes.value);
   }
 
+  function setHidden(on) {
+    const h = !!on;
+    if (h === hidden) return;
+    hidden = h;
+    if (hidden) {
+      if (!shrinkTimer && !shrunk) {
+        shrinkTimer = setTimeout(() => {
+          shrinkTimer = 0;
+          if (!hidden) return;
+          shrunk = true;
+          S.dpr = 0;
+          renderer.setPixelRatio(1);
+          renderer.setSize(1, 1, false);
+          needsResize = true;
+        }, 1500);
+      }
+    } else {
+      if (shrinkTimer) { clearTimeout(shrinkTimer); shrinkTimer = 0; }
+      if (shrunk || needsResize) resize();
+    }
+  }
+
   const q = new THREE.Quaternion(), e = new THREE.Euler();
+  const FOLLOW = ['head', 'tie', 'hairlong'];
   // close: 0 (far apart) .. 1 (backs touching); light: 0..1 glow at the contact point
   function update(t, { close = 0, light = 0, alpha = 1 }) {
     const gap = S.g0 * (1 - close) + TOUCH_M * S.k * close;
@@ -387,7 +443,7 @@ export async function createHeroScene({ canvas, container, isMobile, sunHex = '#
       // breathing: the chest lifts, everything above it follows
       const br = Math.sin(t * 1.45 + ph), sy = 1 + 0.0055 * br;
       f.body.scale.set(1 + 0.0025 * br, sy, 1 + 0.004 * br);
-      for (const n of ['head', 'tie', 'hairlong']) if (f[n]) f[n].position.copy(f.base[n].p).setY(f.base[n].p.y * sy);
+      for (let i = 0; i < FOLLOW.length; i++) { const n = FOLLOW[i]; if (f[n]) f[n].position.copy(f.base[n].p).setY(f.base[n].p.y * sy); }
       // head: idle drift; as they meet they half-turn toward each other and relax the gaze
       const turn = -s * 0.34 * near, pitch = (s < 0 ? 0.11 : -0.07) * near;
       e.set(0.035 * Math.sin(t * 0.47 + ph) + pitch, 0.06 * Math.sin(t * 0.29 + ph * 1.7) + turn, 0.02 * Math.sin(t * 0.38 + ph), 'YXZ');
@@ -405,30 +461,49 @@ export async function createHeroScene({ canvas, container, isMobile, sunHex = '#
     glow.position.set(0, S.contactY, 1.2); glow.scale.setScalar(size);
     sparkles.position.set(0, S.contactY, 1.2); su.uScale.value = HD * 1.15;
   }
-  function render() { renderer.render(scene, camera); }
+  function render() { if (hidden) return; if (needsResize) resize(); renderer.render(scene, camera); }
   const tmp = new THREE.Vector3();
-  const toPx = (v) => { v.project(camera); return { x: (v.x * 0.5 + 0.5) * S.W, y: (0.5 - v.y * 0.5) * S.H }; };
+  const contactOut = { x: 0, y: 0 };
+  const bodiesOut = {
+    boy: { chest: { x: 0, y: 0 }, back: 0, halfW: 0, height: 0 },
+    girl: { chest: { x: 0, y: 0 }, back: 0, halfW: 0, height: 0 },
+  };
+  const projInto = (out, x, y, z) => { tmp.set(x, y, z).project(camera); out.x = (tmp.x * 0.5 + 0.5) * S.W; out.y = (0.5 - tmp.y * 0.5) * S.H; return out; };
   // contact point on screen (px) for the flash overlay
-  function contactPx() { return toPx(tmp.set(0, S.contactY, 0)); }
+  function contactPx() { return projInto(contactOut, 0, S.contactY, 0); }
   // screen positions (px) of each student for the ribbons: chest centre, the back edge where they meet, half width, full height
   function bodiesPx() {
-    const out = {};
-    for (const f of figs) {
-      const { def, root } = f, k = S.k;
+    for (let i = 0; i < figs.length; i++) {
+      const f = figs[i], { def, root } = f, k = S.k;
+      const dst = bodiesOut[def.id];
       const cy = S.footY + def.chest * k;
-      const chest = toPx(tmp.set(root.position.x - def.side * 0.02 * k, cy, root.position.z));
-      const back = toPx(tmp.set(root.position.x - def.side * f.back * k, cy, root.position.z)).x;
-      const outer = toPx(tmp.set(root.position.x + def.side * f.outer * k, cy, root.position.z)).x;
-      const top = toPx(tmp.set(0, S.footY + def.height * k, 0)).y, foot = toPx(tmp.set(0, S.footY, 0)).y;
-      out[def.id] = { chest, back, halfW: Math.abs(back - outer) / 2 * 0.8, height: Math.abs(foot - top) };
+      projInto(dst.chest, root.position.x - def.side * 0.02 * k, cy, root.position.z);
+      const backX = (tmp.set(root.position.x - def.side * f.back * k, cy, root.position.z).project(camera).x * 0.5 + 0.5) * S.W;
+      const outerX = (tmp.set(root.position.x + def.side * f.outer * k, cy, root.position.z).project(camera).x * 0.5 + 0.5) * S.W;
+      const topY = (0.5 - tmp.set(0, S.footY + def.height * k, 0).project(camera).y * 0.5) * S.H;
+      const footY = (0.5 - tmp.set(0, S.footY, 0).project(camera).y * 0.5) * S.H;
+      dst.back = backX; dst.halfW = Math.abs(backX - outerX) * 0.4; dst.height = Math.abs(footY - topY);
     }
-    return out;
+    return bodiesOut;
   }
   resize();
-  const ro = new ResizeObserver(resize); ro.observe(container);
-  return { update, render, resize, contactPx, bodiesPx, get state() { return S; }, camera, figures: figs,   // camera/figures: for src/figure-lab.html
+  // Pre-warm all shader programs (figures, outlines, glow, sparkles) so mid-scroll p=0.46 has zero compile hitch
+  glow.visible = true; sparkles.visible = true;
+  renderer.compile(scene, camera);
+  glow.visible = false; sparkles.visible = false;
+
+  const ro = new ResizeObserver((entries) => {
+    const cr = entries[entries.length - 1]?.contentRect;
+    if (hidden) { needsResize = true; return; }
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; if (!hidden) resize(cr); });
+  });
+  ro.observe(container);
+  return { update, render, resize, contactPx, bodiesPx, setHidden, get state() { return S; }, camera, figures: figs,   // camera/figures: for src/figure-lab.html
     dispose() {
       ro.disconnect();
+      if (resizeRaf) { cancelAnimationFrame(resizeRaf); resizeRaf = 0; }
+      if (shrinkTimer) { clearTimeout(shrinkTimer); shrinkTimer = 0; }
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       for (const m of mats.values()) m.dispose();
       renderer.dispose(); renderer.forceContextLoss();

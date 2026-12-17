@@ -2,7 +2,7 @@
 // Each pixel analytically finds the ray's entry into the (convex) volume, then integrates a few samples of a
 // density made of crisp window-plane edges, louvre/mullion stripes and a slow shimmer. Additive, depthTest on, depthWrite off.
 import * as THREE from 'three';
-import { sunWindows } from './windows.js?v=ed2c83c6ab';
+import { sunWindows } from './windows.js?v=faf6005a95';
 
 const VERT = /* glsl */`
 varying vec3 vWorld;
@@ -12,7 +12,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const FRAG = /* glsl */`
+const makeFrag = (steps) => /* glsl */`
 precision highp float;
 varying vec3 vWorld;
 uniform vec3 uSunDir;      // direction the light travels
@@ -23,7 +23,7 @@ uniform float uDn;             // dot(sunDir, normal)
 uniform float uTime;
 uniform float uGain;
 uniform float uFade;       // 0..1 master fade
-const int STEPS = 14;
+const int STEPS = ${steps};
 
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float noise(vec3 x){
@@ -31,26 +31,17 @@ float noise(vec3 x){
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y), f.z);
 }
-float tOf(vec3 P){ return dot(P - uP0, uN) / uDn; }          // metres travelled from the window plane
-vec2 loc(vec3 P){ vec3 q = P - uSunDir * tOf(P) - uP0; return vec2(dot(q, uR), dot(q, uU)); } // back-projected window coords
-// linear function f_k(P) >= 0 describing the 6 faces of the volume
-float face(int k, vec3 P){
-  vec2 W = loc(P);
-  if(k==0) return W.x + uHalf.x;
-  if(k==1) return uHalf.x - W.x;
-  if(k==2) return W.y + uHalf.y;
-  if(k==3) return uHalf.y - W.y;
-  if(k==4) return tOf(P);
-  return P.y;
+void clipFace(float a, float b, inout float sEnter, inout float sExit){
+  float s = -a / (abs(b) < 1e-6 ? 1e-6 : b);
+  if(b > 0.0) sEnter = max(sEnter, s);
+  else sExit = min(sExit, s);
 }
-float density(vec3 P){
-  float t = tOf(P);
-  vec2 W = loc(P);
+float density(float t, vec2 W, float py){
   float ex = uHalf.x - abs(W.x), ey = uHalf.y - abs(W.y);
   float pen = 0.022 + 0.010*t;                            // crisp edge, penumbra grows slowly with distance
   float edge = smoothstep(0.0, pen, min(ex,ey));
   float along = smoothstep(0.12, 1.1, t) * (1.0 - smoothstep(1.6, 4.9, t));
-  float floorF = smoothstep(0.02, 1.0, P.y);
+  float floorF = smoothstep(0.02, 1.0, py);
   float blades = 0.5 + 0.5*cos(6.2831853*W.y/0.115);     // nako louvre blades
   blades = smoothstep(0.15, 0.85, blades);
   float mull = 1.0 - 0.55*(1.0 - smoothstep(0.012, 0.045, abs(W.x))); // centre mullion
@@ -66,28 +57,41 @@ void main(){
   vec3 D = vWorld - O;
   float sExit = length(D);
   D /= sExit;
+  // Precompute linear ray coeffs once: t(s) = tO + tD*s, W(s) = WO + WD*s
+  vec3 relO = O - uP0;
+  float invDn = 1.0 / uDn;
+  float tO = dot(relO, uN) * invDn;
+  float tD = dot(D, uN) * invDn;
+  vec3 qO = relO - uSunDir * tO;
+  vec3 qD = D - uSunDir * tD;
+  vec2 WO = vec2(dot(qO, uR), dot(qO, uU));
+  vec2 WD = vec2(dot(qD, uR), dot(qD, uU));
   float sEnter = 0.0;
-  for(int k=0;k<6;k++){
-    float a = face(k, O);
-    float b = face(k, O + D) - a;
-    float s = -a / (abs(b) < 1e-6 ? 1e-6 : b);
-    if(b > 0.0) sEnter = max(sEnter, s);
-    else sExit = min(sExit, s);
-  }
+  clipFace(WO.x + uHalf.x, WD.x, sEnter, sExit);
+  clipFace(uHalf.x - WO.x, -WD.x, sEnter, sExit);
+  clipFace(WO.y + uHalf.y, WD.y, sEnter, sExit);
+  clipFace(uHalf.y - WO.y, -WD.y, sEnter, sExit);
+  clipFace(tO, tD, sEnter, sExit);
+  clipFace(O.y, D.y, sEnter, sExit);
   if(sEnter >= sExit) discard;
   float ds = (sExit - sEnter) / float(STEPS);
-  float acc = 0.0;
   float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5453);
+  float s0 = sEnter + (0.15 + 0.7*jitter) * ds;
+  float t = tO + tD * s0, dt = tD * ds;
+  vec2 W = WO + WD * s0, dW = WD * ds;
+  float py = O.y + D.y * s0, dpy = D.y * ds;
+  float acc = 0.0;
   for(int i=0;i<STEPS;i++){
-    float s = sEnter + (float(i) + 0.15 + 0.7*jitter) * ds;
-    acc += density(O + D*s) * ds;
+    acc += density(t, W, py) * ds;
+    t += dt; W += dW; py += dpy;
   }
   float phase = 1.0 - 0.62 * smoothstep(0.72, 0.96, dot(D, -uSunDir)); // tame the glare when looking straight down a beam
   float I = acc * uGain * uFade * phase;
   gl_FragColor = vec4(uColor * I, 1.0);
 }`;
 
-export function createShafts(scene, { windows, sun, gain = 0.2 }) {
+export function createShafts(scene, { windows, sun, gain = 0.2, steps = 10 }) {
+  const fragSrc = makeFrag(steps);
   const group = new THREE.Group();
   group.name = 'Shafts';
   const color = new THREE.Color(sun.colorHex).convertLinearToSRGB(); // shader works in display space
@@ -105,7 +109,7 @@ export function createShafts(scene, { windows, sun, gain = 0.2 }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.computeBoundingSphere();
     const mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG,
+      vertexShader: VERT, fragmentShader: fragSrc,
       uniforms: {
         uSunDir: { value: d.clone() }, uColor: { value: col.clone() }, uP0: { value: w.center }, uN: { value: w.n }, uR: { value: w.r },
         uU: { value: w.u }, uHalf: { value: new THREE.Vector2(w.hw, w.hh) }, uDn: { value: w.dn },
@@ -115,7 +119,7 @@ export function createShafts(scene, { windows, sun, gain = 0.2 }) {
       depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.name = 'Shaft_' + w.name;
+    mesh.frustumCulled = true; mesh.renderOrder = 10; mesh.name = 'Shaft_' + w.name;
     group.add(mesh); mats.push(mat);
   }
   scene.add(group);

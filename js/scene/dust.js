@@ -1,7 +1,7 @@
 // Dust motes: a few hundred soft additive points. In the vertex shader each point is projected back along the sun
 // direction onto each sunlit window plane and tested against that window's rect; it is only bright inside a shaft.
 import * as THREE from 'three';
-import { sunWindows } from './windows.js?v=ed2c83c6ab';
+import { sunWindows } from './windows.js?v=faf6005a95';
 
 const MAXW = 6;
 const VERT = /* glsl */`
@@ -32,6 +32,11 @@ void main(){
   float fl = smoothstep(0.05, 0.9, p.y);
   float tw = 0.65 + 0.35*sin(t*(0.6+aSeed.w) + aSeed.x*40.0);
   vA = best * fl * tw;
+  if (vA <= 0.002) {
+    gl_PointSize = 0.0;
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
   vec4 mv = viewMatrix * vec4(p,1.0);
   float size = mix(0.010, 0.026, aSeed.z);
   gl_PointSize = max(1.6*uPx, size * uScale / -mv.z);

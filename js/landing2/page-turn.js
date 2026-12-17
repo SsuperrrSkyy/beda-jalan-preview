@@ -35,14 +35,16 @@ export function createPageTurn(sheet, { reduced = false } = {}) {
   shade.innerHTML = `<defs><linearGradient id="ptShadeG" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#3c2a12" stop-opacity=".34"/><stop offset=".35" stop-color="#3c2a12" stop-opacity=".12"/><stop offset="1" stop-color="#3c2a12" stop-opacity="0"/>
     </linearGradient></defs><polygon fill="url(#ptShadeG)"/>`;
-  // the back of the paper: a crease shadow right at the fold, a bright roll, then the plain back, a touch darker at the edge
+  // the back of the paper: a crease shadow right at the fold, a bright roll, then the plain back, a touch darker at the edge.
+  // Layered translucent offset polygons reproduce the soft drop shadow without a per-frame CSS Gaussian blur filter.
   flap.innerHTML = `<defs><linearGradient id="ptFlapG" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#cfc5b1"/><stop offset=".035" stop-color="#fffdf7"/><stop offset=".16" stop-color="#f4eee1"/>
       <stop offset=".6" stop-color="#ebe4d4"/><stop offset="1" stop-color="#ddd4c1"/>
-    </linearGradient></defs><polygon fill="url(#ptFlapG)"/>`;
+    </linearGradient></defs><polygon class="pt-drop-2" fill="#3c2a12" fill-opacity=".07" transform="translate(-3.5 4.5)"/><polygon class="pt-drop-1" fill="#3c2a12" fill-opacity=".12" transform="translate(-1.5 2)"/><polygon class="pt-flap-p" fill="url(#ptFlapG)"/>`;
   sheet.append(shade, flap);
   const shadeG = shade.querySelector('linearGradient'), shadeP = shade.querySelector('polygon');
-  const flapG = flap.querySelector('linearGradient'), flapP = flap.querySelector('polygon');
+  const flapG = flap.querySelector('linearGradient'), flapP = flap.querySelector('.pt-flap-p');
+  const flapD1 = flap.querySelector('.pt-drop-1'), flapD2 = flap.querySelector('.pt-drop-2');
   let busy = false;
 
   const activePage = () => sheet.querySelector(':scope > .page:not([hidden]):not(.ghost)');
@@ -70,7 +72,10 @@ export function createPageTurn(sheet, { reduced = false } = {}) {
     const reach = Math.max(1, ...lifted.map(side));
 
     top.style.clipPath = flat.length > 2 ? `polygon(${flat.map((p) => `${f(p[0])}px ${f(p[1])}px`).join(',')})` : 'polygon(0 0,0 0,0 0)';
-    flapP.setAttribute('points', pts(mirrored));
+    const mPts = pts(mirrored);
+    flapP.setAttribute('points', mPts);
+    flapD1.setAttribute('points', mPts);
+    flapD2.setAttribute('points', mPts);
     flapG.setAttribute('x1', f(M[0])); flapG.setAttribute('y1', f(M[1]));
     flapG.setAttribute('x2', f(M[0] - n[0] * reach)); flapG.setAttribute('y2', f(M[1] - n[1] * reach));
     shadeP.setAttribute('points', pts(lifted));
@@ -106,7 +111,8 @@ export function createPageTurn(sheet, { reduced = false } = {}) {
       sheet.append(ghost); ghost.scrollTop = scroll;
       await run(200, (k) => { ghost.style.opacity = (1 - k).toFixed(3); });
     } else {
-      const W = sheet.offsetWidth, H = sheet.offsetHeight;
+      const W = parseFloat(sheet.style.getPropertyValue('--sw')) || sheet.offsetWidth;
+      const H = parseFloat(sheet.style.getPropertyValue('--sh')) || sheet.offsetHeight;
       const top = dir > 0 ? ghost : to;
       dir > 0 ? sheet.insertBefore(ghost, shade) : sheet.prepend(ghost);
       ghost.scrollTop = scroll;

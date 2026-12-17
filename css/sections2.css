@@ -13,6 +13,12 @@
 
 /* denser blocks (owner, 23 Nov 2026): less air between and inside the sections */
 .sec { padding: clamp(48px, 6.4vw, 92px) 0; }
+.sec-manfaat { contain: style; }
+.sec-bukti { contain: layout style; }
+.sec-tindakan { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+.sec-faq { content-visibility: auto; contain-intrinsic-size: auto 560px; }
+.sec-ulasan { content-visibility: auto; contain-intrinsic-size: auto 820px; }
+.foot-site { content-visibility: auto; contain-intrinsic-size: auto 220px; }
 .split { gap: clamp(24px, 4vw, 56px); margin-top: clamp(24px, 3.4vw, 44px); }
 .floaty { min-height: 340px; }
 @media (max-width: 860px) { .floaty { min-height: 300px; } }

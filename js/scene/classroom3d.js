@@ -3,20 +3,21 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createShafts } from './shafts.js?v=ed2c83c6ab';
-import { createDust } from './dust.js?v=ed2c83c6ab';
-import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=ed2c83c6ab';
+import { createShafts } from './shafts.js?v=faf6005a95';
+import { createDust } from './dust.js?v=faf6005a95';
+import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=faf6005a95';
 
 const DEG = Math.PI / 180;
+const MAX_PX = 3_000_000;
 let S = null; // singleton state
 
 const mq = (q) => matchMedia(q).matches;
 
-export async function init({ container, canvas, sceneData, glbUrl, dracoPath, onFrame, startAt = 'hero', quality } = {}) {
+export async function init({ container, canvas, sceneData, glbUrl, dracoPath, onFrame, startAt = 'hero', startPaused = false, quality } = {}) {
   if (S) dispose();
   const isMobile = mq('(pointer: coarse)') || mq('(max-width: 600px)');
-  const maxDpr = isMobile ? 1.5 : 1.75;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const maxDpr = 1.5;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' });
   renderer.toneMapping = THREE.NoToneMapping;       // textures are baked + already tone-mapped
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0xe9e2d4, 1);
@@ -25,40 +26,102 @@ export async function init({ container, canvas, sceneData, glbUrl, dracoPath, on
 
   const draco = new DRACOLoader().setDecoderPath(dracoPath);
   const loader = new GLTFLoader().setDRACOLoader(draco);
-  const gltf = await loader.loadAsync(glbUrl);
+  let gltf;
+  try {
+    gltf = await loader.loadAsync(glbUrl);
+  } finally {
+    draco.dispose();
+  }
   scene.add(gltf.scene);
-  draco.dispose();
 
   const byName = {};
-  gltf.scene.traverse((o) => { if (o.name) byName[o.name] = o; });
+  const textures = [];
+  const seenTex = new Set();
+  gltf.scene.traverse((o) => {
+    if (o.name) byName[o.name] = o;
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        m.toneMapped = false;
+        for (const k in m) {
+          const v = m[k];
+          if (v && v.isTexture && !seenTex.has(v)) { seenTex.add(v); textures.push(v); }
+        }
+      }
+    }
+  });
   // the paper is baked into the desk texture: hide the helper plane (avoids a second, z-fighting sheet)
   if (byName.Paper_Anchor) byName.Paper_Anchor.visible = false;
-  gltf.scene.traverse((o) => { if (o.isMesh && o.material) o.material.toneMapped = false; });
 
   const fan = byName.Fan_Blades, hand = byName.Clock_SecondHand, curL = byName.Curtain_L, curR = byName.Curtain_R;
   const fanBase = fan ? fan.rotation.y : 0;
 
   const gainParam = parseFloat(new URLSearchParams(location.search).get('sg')); // debug: shaft gain
-  const shafts = createShafts(scene, { windows: sceneData.windows, sun: sceneData.sun, ...(gainParam ? { gain: gainParam } : {}) });
+  const shafts = createShafts(scene, { windows: sceneData.windows, sun: sceneData.sun, steps: 10, ...(gainParam ? { gain: gainParam } : {}) });
   const dust = createDust(scene, { windows: sceneData.windows, sun: sceneData.sun, count: isMobile ? 220 : 340, pixelRatio: 1 });
+
+  const paused = new Set();
+  if (startPaused) paused.add(typeof startPaused === 'string' ? startPaused : 'story');
 
   S = {
     THREE, renderer, scene, camera, gltf, shafts, dust, sceneData, container, canvas, onFrame, isMobile, maxDpr,
-    W: 1, H: 1, mode: startAt, tween: null, breath: 0, breathTarget: 0, pointer: { x: 0, y: 0, sx: 0, sy: 0 },
-    paused: new Set(), raf: 0, t0: performance.now(), last: performance.now(), clock: 0, disposed: false,
+    W: 1, H: 1, rectLeft: 0, rectTop: 0, dpr: 0, lastFov: 0, lastAspect: 0, needsResize: false, resizeRaf: 0,
+    mode: startAt, tween: null, breath: 0, breathTarget: 0, pointer: { x: 0, y: 0, sx: 0, sy: 0 },
+    paused, raf: 0, t0: performance.now(), last: performance.now(), clock: 0, disposed: false,
     fan, hand, curL, curR, fanBase, mobilePoster: mq(MOBILE_MQ), parallax: !isMobile && mq('(hover: hover) and (pointer: fine)'),
     handLast: -1, handT0: 0,
   };
   resize();
   placeCamera(performance.now(), 0);
-  const ro = new ResizeObserver(resize); ro.observe(container); S.ro = ro;
-  S.onPointer = (e) => { const r = container.getBoundingClientRect(); S.pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; S.pointer.y = ((e.clientY - r.top) / r.height) * 2 - 1; };
+  const ro = new ResizeObserver((entries) => {
+    if (!S || S.disposed) return;
+    if (S.paused.size) { S.needsResize = true; return; }
+    const cr = entries[entries.length - 1]?.contentRect;
+    if (S.resizeRaf) return;
+    S.resizeRaf = requestAnimationFrame(() => {
+      if (!S || S.disposed) return;
+      S.resizeRaf = 0;
+      if (S.paused.size) { S.needsResize = true; return; }
+      resize(cr);
+    });
+  });
+  ro.observe(container); S.ro = ro;
+  S.onPointer = (e) => {
+    if (!S || S.disposed || S.paused.size) return;
+    S.pointer.x = ((e.clientX - S.rectLeft) / S.W) * 2 - 1;
+    S.pointer.y = ((e.clientY - S.rectTop) / S.H) * 2 - 1;
+  };
   if (S.parallax) addEventListener('pointermove', S.onPointer, { passive: true });
   S.onVis = () => setPaused('hidden', document.hidden);
   document.addEventListener('visibilitychange', S.onVis);
   S.io = new IntersectionObserver((es) => setPaused('offscreen', !es[es.length - 1].isIntersecting));
   S.io.observe(container);
-  animate();
+
+  // Stagger GPU texture uploads + async shader compile across frames so cold-GLB scroll never drops a frame
+  const yieldFrame = () => (document.hidden ? Promise.resolve() : new Promise((r) => requestAnimationFrame(r)));
+  await yieldFrame();
+  if (!S || S.disposed) return api();
+  if (typeof renderer.initTexture === 'function' && textures.length) {
+    let weight = 0;
+    for (let i = 0; i < textures.length; i++) {
+      if (!S || S.disposed) return api();
+      const tex = textures[i];
+      renderer.initTexture(tex);
+      const tw = tex.image?.width || 512;
+      weight += tw >= 1024 ? 2 : 1;
+      if (weight >= 2) { weight = 0; await yieldFrame(); }
+    }
+  }
+  if (!S || S.disposed) return api();
+  await yieldFrame();
+  if (!S || S.disposed) return api();
+  if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+  else renderer.compile(scene, camera);
+  await yieldFrame();
+  if (!S || S.disposed) return api();
+
+  if (!S.paused.size) animate();
   return api();
 }
 
@@ -83,15 +146,31 @@ export function getPose() {
   return { pos: camera.position.toArray(), quat: camera.quaternion.toArray(), fov: camera.fov };
 }
 
-function resize() {
+function syncProj(fov) {
+  const aspect = S.W / S.H;
+  if (Math.abs(fov - S.lastFov) > 1e-4 || Math.abs(aspect - S.lastAspect) > 1e-4) {
+    S.camera.fov = fov;
+    S.camera.aspect = aspect;
+    S.camera.updateProjectionMatrix();
+    S.lastFov = fov;
+    S.lastAspect = aspect;
+  }
+}
+
+function resize(rect) {
   if (!S) return;
-  const r = S.container.getBoundingClientRect();
-  S.W = Math.max(1, Math.round(r.width)); S.H = Math.max(1, Math.round(r.height));
+  const br = S.container.getBoundingClientRect();
+  S.rectLeft = br.left; S.rectTop = br.top;
+  const W = Math.max(1, Math.round(rect && rect.width > 0 ? rect.width : br.width));
+  const H = Math.max(1, Math.round(rect && rect.height > 0 ? rect.height : br.height));
+  const baseDpr = Math.min(window.devicePixelRatio || 1, S.maxDpr);
+  const dpr = Math.min(baseDpr, Math.sqrt(MAX_PX / (W * H)));
   S.mobilePoster = mq(MOBILE_MQ);
-  const dpr = Math.min(window.devicePixelRatio || 1, S.maxDpr);
+  if (W === S.W && H === S.H && Math.abs(dpr - S.dpr) < 1e-3) { S.needsResize = false; return; }
+  S.W = W; S.H = H; S.dpr = dpr; S.needsResize = false;
   S.renderer.setPixelRatio(dpr);
   S.renderer.setSize(S.W, S.H, false);
-  S.camera.aspect = S.W / S.H;
+  syncProj(S.camera.fov);
   S.shafts.setGainScale(S.W / S.H < 0.8 ? 1.5 : 1); // portrait: windows sit at the edges, make the beams read
   S.dust.setView(S.H * dpr, 50, dpr);
   S.dirty = true;
@@ -99,23 +178,26 @@ function resize() {
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 function applyPose(p) {
-  S.camera.position.set(...p.pos);
-  S.camera.quaternion.set(...p.quat);
-  S.camera.fov = p.fov;
-  S.camera.updateProjectionMatrix();
+  S.camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+  S.camera.quaternion.set(p.quat[0], p.quat[1], p.quat[2], p.quat[3]);
+  syncProj(p.fov);
 }
 
 function placeCamera(now, dt) {
   const t = (now - S.t0) / 1000;
   if (S.tween) {
     const tw = S.tween, k = Math.min(1, (now - tw.start) / tw.dur), e = easeInOut(k);
-    const to = basePose(tw.to);
-    const pos = tw.from.pos.map((v, i) => v + (to.pos[i] - v) * e);
-    pos[1] += Math.sin(Math.PI * e) * tw.arc;                 // slight arc
-    _q.set(...tw.from.quat); _q2.set(...to.quat); _q.slerp(_q2, e);
-    S.camera.position.set(...pos); S.camera.quaternion.copy(_q);
-    S.camera.fov = tw.from.fov + (to.fov - tw.from.fov) * e;
-    S.camera.updateProjectionMatrix();
+    const to = basePose(tw.to), fp = tw.from.pos, tp = to.pos;
+    S.camera.position.set(
+      fp[0] + (tp[0] - fp[0]) * e,
+      fp[1] + (tp[1] - fp[1]) * e + Math.sin(Math.PI * e) * tw.arc,
+      fp[2] + (tp[2] - fp[2]) * e
+    );
+    _q.set(tw.from.quat[0], tw.from.quat[1], tw.from.quat[2], tw.from.quat[3]);
+    _q2.set(to.quat[0], to.quat[1], to.quat[2], to.quat[3]);
+    _q.slerp(_q2, e);
+    S.camera.quaternion.copy(_q);
+    syncProj(tw.from.fov + (to.fov - tw.from.fov) * e);
     if (k >= 1) { S.mode = tw.to; const done = tw.resolve; S.tween = null; done(); }
     return;
   }
@@ -155,18 +237,41 @@ export function jumpTo(which) { S.tween = null; S.mode = which; S.breath = 0; S.
 export function setBreath(v) { S.breathTarget = v; }
 
 // ---- projection (px relative to the container) -------------------------------
-const toPx = (v3) => { const v = v3.clone().project(S.camera); return { x: (v.x * 0.5 + 0.5) * S.W, y: (0.5 - v.y * 0.5) * S.H }; };
+const _projV = new THREE.Vector3();
+const _boardOut = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+const _paperOut = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+function projectInto(arr, out) {
+  S.camera.updateMatrixWorld(true);
+  for (let i = 0; i < arr.length; i++) {
+    const p = arr[i];
+    _projV.set(p[0], p[1], p[2]).project(S.camera);
+    out[i].x = (_projV.x * 0.5 + 0.5) * S.W;
+    out[i].y = (0.5 - _projV.y * 0.5) * S.H;
+  }
+  return out;
+}
 function projectPoints(arr) {
   S.camera.updateMatrixWorld(true);
-  return arr.map((p) => toPx(new THREE.Vector3(...p)));
+  const out = new Array(arr.length);
+  for (let i = 0; i < arr.length; i++) {
+    const p = arr[i];
+    _projV.set(p[0], p[1], p[2]).project(S.camera);
+    out[i] = { x: (_projV.x * 0.5 + 0.5) * S.W, y: (0.5 - _projV.y * 0.5) * S.H };
+  }
+  return out;
 }
-export function projectPaperCorners() { return projectPoints(S.sceneData.paperAnchor.corners_TL_TR_BR_BL); }
+export function projectPaperCorners() { return projectInto(S.sceneData.paperAnchor.corners_TL_TR_BR_BL, _paperOut); }
 export function projectWorld(pts) { return projectPoints(pts); }
-export function projectBoard() { return projectPoints(S.sceneData.chalkboard.corners_TL_TR_BR_BL); }
+export function projectBoard() { return projectInto(S.sceneData.chalkboard.corners_TL_TR_BR_BL, _boardOut); }
 
 // ---- loop ------------------------------------------------------------------
 function setPaused(reason, on) { on ? S.paused.add(reason) : S.paused.delete(reason); if (!on) wake(); }
-function wake() { if (S && !S.raf && !S.paused.size) { S.last = performance.now(); S.raf = requestAnimationFrame(animate); } }
+function wake() {
+  if (!S || S.disposed || S.raf || S.paused.size) return;
+  if (S.needsResize) resize();
+  S.last = performance.now();
+  S.raf = requestAnimationFrame(animate);
+}
 
 const _sq = new THREE.Quaternion(), _se = new THREE.Euler();
 function swayCurtain(node, aboutZ, aboutX) {
@@ -180,7 +285,7 @@ function updateAnimated(now) {
   const t = (now - S.t0) / 1000;
   if (S.fan) S.fan.rotation.y = S.fanBase + (t / 2.4) * Math.PI * 2;
   if (S.hand) {
-    const d = new Date(), sec = d.getSeconds(), ms = d.getMilliseconds();
+    const epoch = Date.now(), ms = epoch % 1000, sec = Math.floor(epoch / 1000) % 60;
     const e = 1 - Math.pow(1 - Math.min(1, ms / 140), 3); // quick tick, then rest (like a quartz movement)
     S.hand.rotation.z = -(sec + e) * 6 * DEG;
   }
@@ -196,6 +301,7 @@ function animate() {
   if (!S || S.disposed) return;
   S.raf = 0;
   if (S.paused.size) return;
+  if (S.needsResize) resize();
   const now = performance.now(), dt = Math.min(0.1, (now - S.last) / 1000); S.last = now;
   updateAnimated(now);
   placeCamera(now, dt);
@@ -204,6 +310,8 @@ function animate() {
   S.raf = requestAnimationFrame(animate);
 }
 export function renderOnce() {
+  if (!S || S.disposed) return;
+  if (S.needsResize) resize();
   updateAnimated(performance.now());
   S.renderer.render(S.scene, S.camera);
   if (S.onFrame) S.onFrame({ camera: S.camera, mode: S.mode, tweening: !!S.tween });
@@ -212,6 +320,7 @@ export function renderOnce() {
 export function dispose() {
   if (!S) return;
   S.disposed = true; cancelAnimationFrame(S.raf);
+  if (S.resizeRaf) { cancelAnimationFrame(S.resizeRaf); S.resizeRaf = 0; }
   S.ro?.disconnect(); S.io?.disconnect();
   removeEventListener('pointermove', S.onPointer); document.removeEventListener('visibilitychange', S.onVis);
   S.shafts.dispose(); S.dust.dispose();

@@ -1,8 +1,8 @@
 // The Peta Minat as a 1080x1920 Instagram Story image, drawn on a canvas in the browser.
 // Nothing is uploaded: the image only leaves the device when the reader shares or saves it.
 // Layout keeps the important parts inside Instagram's safe area (about 250 px free at the top and bottom).
-import { STRENGTHS, TYPES } from './quiz-data.js?v=ed2c83c6ab';
-import { ICONS, COLORS, radius, corner, labelLines } from './hexagon.js?v=ed2c83c6ab';
+import { STRENGTHS, TYPES } from './quiz-data.js?v=faf6005a95';
+import { ICONS, COLORS, radius, corner, labelLines } from './hexagon.js?v=faf6005a95';
 
 const W = 1080, H = 1920;
 const ASSET = 'assets/img/result/';
@@ -85,6 +85,7 @@ function frost(x, cx, y, w, h, r) {
   x.imageSmoothingQuality = 'high';
   x.drawImage(steps[0], sx, sy, sw, sh);
   x.restore();
+  for (const sc of steps) { sc.width = 0; sc.height = 0; }
 }
 function badge(x, id, side, bx, by, br) {
   x.save();
@@ -99,6 +100,8 @@ function badge(x, id, side, bx, by, br) {
   x.stroke(new Path2D(ICONS[id]));
   x.restore();
 }
+
+const yieldFrame = () => (document.hidden ? Promise.resolve() : new Promise((r) => requestAnimationFrame(r)));
 
 // type: st | sh | dd; values/top/st: from scoreProfile(); name: '' hides it; avatar: berdua | cowok | cewek
 // prof/profName: the chibi's profession (PROFESI id and name); link: what to print as the address;
@@ -193,12 +196,14 @@ export async function renderStory({ type, values, top, st, name = '', avatar = '
   x.restore();
   x.beginPath(); x.arc(mx, LY, 7, 0, Math.PI * 2); x.fillStyle = INK; x.fill();
 
-  // ---- glass card with the hexagon
+  // ---- glass card with the hexagon (yield around frost() so 1080x1920 draw never creates a >50ms Long Task)
+  await yieldFrame();
   x.save();
   x.shadowColor = 'rgba(24,10,64,.38)'; x.shadowBlur = 70; x.shadowOffsetY = 24;
   rounded(x, CX, CY, CW, CH, CR); x.fillStyle = 'rgba(40,24,90,.2)'; x.fill();
   x.restore();
   frost(x, CX, CY, CW, CH, CR);
+  await yieldFrame();
   x.save();
   rounded(x, CX, CY, CW, CH, CR); x.clip();
   g = x.createLinearGradient(0, CY, 0, CY + CH);
@@ -310,13 +315,25 @@ export async function renderStory({ type, values, top, st, name = '', avatar = '
   x.fillText('#JurusanBukanUkuran', W / 2, 1840);
   if (label) { x.font = '500 20px Inter'; x.fillStyle = 'rgba(255,255,255,.72)'; x.fillText(label, W / 2, 1876); }
 
+  await yieldFrame();
   return pngBlob(c);
 }
 
-// PNG keeps the text crisp (Instagram compresses again on upload). toDataURL instead of toBlob: toBlob is queued as
-// low-priority work and can take seconds in some browsers, the synchronous encode takes tens of milliseconds.
-function pngBlob(c) {
+// PNG keeps the text crisp (Instagram compresses again on upload). Prefer async toBlob to keep the mobile UI
+// thread responsive, falling back to synchronous toDataURL if unavailable, and release the 1080x1920 buffer right away.
+function pngBlobSync(c) {
   const bin = atob(c.toDataURL('image/png').split(',')[1]), buf = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   return new Blob([buf], { type: 'image/png' });
+}
+async function pngBlob(c) {
+  try {
+    if (typeof c.toBlob === 'function') {
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      if (blob) return blob;
+    }
+    return pngBlobSync(c);
+  } finally {
+    c.width = 0; c.height = 0;
+  }
 }

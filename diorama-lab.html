@@ -52,7 +52,7 @@
   press('[data-scene]', (b) => b.dataset.scene === first);
   let d = null;
   try {
-    const { createDiorama } = await import('./js/landing2/diorama.js?v=ed2c83c6ab');
+    const { createDiorama } = await import('./js/landing2/diorama.js?v=faf6005a95');
     d = await createDiorama({ canvas: document.getElementById('c'), reduced, url: urlOf(first) });
     box.classList.add('live');
     root.dataset.mode = 'live';

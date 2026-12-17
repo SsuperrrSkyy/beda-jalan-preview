@@ -41,6 +41,7 @@ body.sheet-open .topnav { visibility: hidden; }
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   scroll-padding-block: 12px;
+  contain: layout style;
 }
 .test-paper .page[hidden] { display: none; }
 
@@ -382,8 +383,8 @@ body.sheet-open .topnav { visibility: hidden; }
 /* ---------- page turn (js/landing2/page-turn.js) ---------- */
 .test-paper .turn-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .test-paper .turn-shade { z-index: 1; }
-.test-paper .page.turn-top { z-index: 2; }
-.test-paper .turn-flap { z-index: 3; filter: drop-shadow(-3px 4px 5px #3c2a1238); }
+.test-paper .page.turn-top { z-index: 2; will-change: clip-path; }
+.test-paper .turn-flap { z-index: 3; }
 .test-paper .page.ghost { pointer-events: none; overflow: hidden; }
 .sheet.turning .page { pointer-events: none; }
 
@@ -400,6 +401,7 @@ body.sheet-open .topnav { visibility: hidden; }
 .test-paper [hidden] { display: none !important; }
 .sheet { container: sheet / inline-size; }
 .test-paper .page.more { mask-image: linear-gradient(#000 calc(100% - 38px), #0000 calc(100% - 2px)); }
+.sheet.turning .page.more { -webkit-mask-image: none; mask-image: none; }
 
 /* the "done" page: the type stamped on the sheet, then the Peta Minat opens as a normal page (result.css) */
 .test-paper .r-done { display: grid; justify-items: center; gap: 12px; padding: clamp(18px, 5cqi, 40px) 0 clamp(16px, 4cqi, 30px); text-align: center; }

@@ -2,9 +2,9 @@
 // the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
 // back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
-import { QUESTIONS, TYPES, BOTH, STRENGTHS, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=ed2c83c6ab';
-import { createPageTurn } from './page-turn.js?v=ed2c83c6ab';
-import { recordBiodata, recordCompleted, resetSubmission } from './submissions.js?v=ed2c83c6ab';
+import { QUESTIONS, TYPES, BOTH, STRENGTHS, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=faf6005a95';
+import { createPageTurn } from './page-turn.js?v=faf6005a95';
+import { recordBiodata, recordCompleted, resetSubmission } from './submissions.js?v=faf6005a95';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';
@@ -40,7 +40,11 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   function setStack() {
     const left = view === 'kop' ? N + 1 : view === 'q' ? N - idx : 0;
     const s = ['0 1px 1px #38270e40'];
-    for (let i = 1; i <= left; i++) s.push(`${(i * 0.3).toFixed(2)}px ${(i * 0.46).toFixed(2)}px 0 ${i % 2 ? '#ece6d6' : '#cbc1ab'}`);
+    const layers = Math.min(left, 4);
+    for (let k = 1; k <= layers; k++) {
+      const i = (left * k) / layers;
+      s.push(`${(i * 0.3).toFixed(2)}px ${(i * 0.46).toFixed(2)}px 0 ${k % 2 ? '#ece6d6' : '#cbc1ab'}`);
+    }
     s.push(`${(left * 0.3 + 0.6).toFixed(2)}px ${(left * 0.46 + 1.6).toFixed(2)}px 3px #38270e38`);
     sheet.style.boxShadow = s.join(',');
   }
@@ -121,23 +125,31 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   }
 
   // ---- a page longer than the sheet fades out at the bottom edge until it is scrolled to the end
-  const edge = (p = pages[view]) => p.classList.toggle('more', p.scrollHeight - p.clientHeight - p.scrollTop > 6);
+  const edge = (p = pages[view]) => {
+    if (!p || p.hidden) return;
+    p.classList.toggle('more', p.scrollHeight - p.clientHeight - p.scrollTop > 6);
+  };
   for (const p of Object.values(pages)) p.addEventListener('scroll', () => edge(p), { passive: true });
-  new ResizeObserver(() => edge()).observe(sheet);
+  let edgeRaf = 0;
+  new ResizeObserver(() => {
+    if (pt.busy || edgeRaf || sheet.closest('[hidden]')) return;
+    edgeRaf = requestAnimationFrame(() => { edgeRaf = 0; if (!pt.busy && !sheet.closest('[hidden]')) edge(); });
+  }).observe(sheet);
 
   // ---- page switching
-  function setView(v, i = idx) {
+  function setView(v, i = idx, { skipEdge = false } = {}) {
     view = v; idx = i;
     if (v === 'q') renderQuestion(i);
     if (v === 'result') renderDone();
     if (v !== 'result') page3.classList.remove('stamped');
     paper.showPage(pages[v], titles[v]);
     setStack();
-    edge();
+    if (!skipEdge) edge();
   }
   const focusTitle = () => titles[view].focus({ preventScroll: true });
   async function go(v, i, dir) {
-    const ok = await pt.turn(() => { setView(v, i); focusTitle(); }, dir, TURN);
+    const ok = await pt.turn(() => { setView(v, i, { skipEdge: true }); focusTitle(); }, dir, TURN);
+    if (ok) requestAnimationFrame(() => edge());
     return ok;
   }
   const firstOpen = () => { const k = answers.findIndex((a) => !a); return k < 0 ? N : k; };
@@ -193,7 +205,7 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
 
   return {
     // the sheet was just laid on the desk: show the page the reader left
-    opened() { paper.showPage(pages[view], titles[view]); setStack(); edge(); focusTitle(); },
+    opened() { paper.showPage(pages[view], titles[view]); setStack(); focusTitle(); requestAnimationFrame(() => edge()); },
     get page() { return pages[view]; },
     retry,
     // debug: ?state=q5 / ?state=result&type=st|sh|dd

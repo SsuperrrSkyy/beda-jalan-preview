@@ -61,12 +61,34 @@ export function initBukti({ reduced = false } = {}) {
     if (b) setRole(role === b.dataset.role ? null : b.dataset.role);
   });
 
+  // Wait for active scroll fling to settle (140ms quiet) + idle slot before creating WebGL Context #5, capped at maxWait
+  function whenScrollSettled(maxWait = 900) {
+    return new Promise((res) => {
+      let done = false, settleT = 0, maxT = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(settleT); clearTimeout(maxT);
+        window.removeEventListener('scroll', bump);
+        if ('requestIdleCallback' in window) requestIdleCallback(() => res(), { timeout: 250 });
+        else setTimeout(res, 16);
+      };
+      const bump = () => { clearTimeout(settleT); settleT = setTimeout(finish, 140); };
+      window.addEventListener('scroll', bump, { passive: true });
+      settleT = setTimeout(finish, 140);
+      maxT = setTimeout(finish, maxWait);
+    });
+  }
+
   async function start() {
     if (started) return;
     started = true;
     if (await finalMode() !== '3d') return;
     try {
-      const m = await import('./diorama.js?v=ed2c83c6ab');
+      // Prefetch active GLB + module bytes early while scrolling through #manfaat without blocking the main thread
+      const modP = import('./diorama.js?v=faf6005a95');
+      fetch(url(cur)).catch(() => {});
+      const [m] = await Promise.all([modP, whenScrollSettled(900)]);
       dio = await m.createDiorama({ canvas, reduced });
       await dio.show(url(cur));
       dio.highlight(role);

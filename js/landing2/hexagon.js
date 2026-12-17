@@ -1,6 +1,6 @@
 // Hexagon Kekuatanmu: one geometry for the Peta Minat page (SVG on a glass card, hexGlassSVG)
 // and the Instagram Story image (canvas, see story-image.js). Corners go clockwise from the top, sides alternating.
-import { STRENGTHS } from './quiz-data.js?v=ed2c83c6ab';
+import { STRENGTHS } from './quiz-data.js?v=faf6005a95';
 
 // 24x24 line icons, also used as Path2D on the canvas
 export const ICONS = {
@@ -62,9 +62,9 @@ export function hexGlassSVG(values, top, { id = 'hg', title = '' } = {}) {
       + `${num}<text class="hg-name" y="${f(by)}" text-anchor="${right ? 'start' : 'end'}">${text}</text></g>`;
   }).join('');
   return `<svg class="hg" viewBox="-216 -142 432 284" role="img" aria-label="${title}" focusable="false">`
-    + `<defs>${grads}<filter id="${id}glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>`
+    + `<defs>${grads}</defs>`
     + `<g class="hg-all"><g class="hg-grid">${ring(1 / 3)}${ring(2 / 3)}${ring(1)}${spokes}</g>`
     + `<g class="hg-shape"><g class="hg-fill">${wedges}</g>`
-    + `<polygon class="hg-glow" points="${pts(P)}" filter="url(#${id}glow)"/><polygon class="hg-line" points="${pts(P)}"/>${dots}</g>`
+    + `<polygon class="hg-glow hg-glow-3" points="${pts(P)}"/><polygon class="hg-glow hg-glow-2" points="${pts(P)}"/><polygon class="hg-glow hg-glow-1" points="${pts(P)}"/><polygon class="hg-line" points="${pts(P)}"/>${dots}</g>`
     + `${corners}</g></svg>`;
 }

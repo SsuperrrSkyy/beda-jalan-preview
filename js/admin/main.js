@@ -1,7 +1,7 @@
 // Admin Dashboard controller for Beda Jalan, Satu Tujuan (adentify.vokara.sbs/admin.html)
-import { API_BASE } from '../landing2/config.js?v=ed2c83c6ab';
-import { QUESTIONS, BOTH } from '../landing2/quiz-data.js?v=ed2c83c6ab';
-import { buildXlsxBlob, buildCsvBlob } from './xlsx.js?v=ed2c83c6ab';
+import { API_BASE } from '../landing2/config.js?v=faf6005a95';
+import { QUESTIONS, BOTH } from '../landing2/quiz-data.js?v=faf6005a95';
+import { buildXlsxBlob, buildCsvBlob } from './xlsx.js?v=faf6005a95';
 
 const TOKEN_KEY = 'adentify.admin.token.v1';
 const $ = (id) => document.getElementById(id);
