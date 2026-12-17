@@ -2,8 +2,9 @@
 // the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
 // back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
-import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=1616fe2d59';
-import { createPageTurn } from './page-turn.js?v=1616fe2d59';
+import { QUESTIONS, TYPES, BOTH, STRENGTHS, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=bce3d3bea1';
+import { createPageTurn } from './page-turn.js?v=bce3d3bea1';
+import { recordBiodata, recordCompleted, resetSubmission } from './submissions.js?v=bce3d3bea1';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';
@@ -84,18 +85,36 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
     page3.dataset.type = type;
     $('rDoneLead').textContent = name ? `Peta Minatmu sudah jadi, ${name}.` : 'Peta Minatmu sudah jadi.';
   }
-  function openResult(opts) {
+  function readBiodata() {
     const data = new FormData(kopForm);
-    result.open({
-      answers,
+    return {
       nama: (data.get('nama') || '').trim(),
       kelas: (data.get('kelas') || '').trim(),
       email: (data.get('email') || '').trim(),
       telepon: (data.get('telepon') || '').trim(),
-    }, opts);
+    };
+  }
+  function openResult(opts) {
+    result.open({ answers, ...readBiodata() }, opts);
   }
   // all ten answered: the Peta Minat comes up at once (owner, 10 Dec 2026), the sheet quietly turns to its "done" page
   function finish() {
+    const type = scoreType(answers);
+    const prof = scoreProfile(answers, type);
+    const ipaPct = Math.round(prof.st * 100);
+    const topStrengths = prof.top.map((i) => STRENGTHS[i].name);
+    const profIds = professions(type, prof.values);
+    const topProf = PROFESI[profIds[0]]?.name || '';
+    recordCompleted({
+      ...readBiodata(),
+      answers,
+      type,
+      typeName: TYPES[type].name,
+      ipaPct,
+      ipsPct: 100 - ipaPct,
+      topStrengths,
+      profesi: topProf,
+    });
     setView('result', N - 1);
     page3.classList.add('stamped');
     openResult({ from: $('rOpen') });
@@ -134,6 +153,7 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   kopForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (pt.busy) return;
+    recordBiodata(readBiodata());
     const k = firstOpen();
     if (k >= N) finish();
     else go('q', k, 1);
@@ -160,6 +180,7 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
 
   function retry() {
     if (pt.busy) return;
+    resetSubmission();
     answers = Array(N).fill(null); order = Array.from({ length: N }, shuffledPair); save();
     go('kop', 0, 1);                                                           // a fresh sheet; the biodata stays filled in
   }

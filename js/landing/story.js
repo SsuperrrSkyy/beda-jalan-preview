@@ -1,10 +1,10 @@
 // The 3D side of the pinned story: two skinned characters, a spark, and the scroll-driven camera dolly.
 // Everything is a pure function of progress p (0..1) so scrubbing backwards just works.
-import { GIRL, BOY } from '../scene/rigs.js?v=1616fe2d59';
-import { createCharacter } from '../scene/characters.js?v=1616fe2d59';
-import { createSpark } from '../scene/spark.js?v=1616fe2d59';
-import { heroPose, MOBILE_MQ, PORTRAIT_ASPECT } from '../scene/camera-math.js?v=1616fe2d59';
-import { seg, easeSine, smooth, lerp } from './timeline.js?v=1616fe2d59';
+import { GIRL, BOY } from '../scene/rigs.js?v=bce3d3bea1';
+import { createCharacter } from '../scene/characters.js?v=bce3d3bea1';
+import { createSpark } from '../scene/spark.js?v=bce3d3bea1';
+import { heroPose, MOBILE_MQ, PORTRAIT_ASPECT } from '../scene/camera-math.js?v=bce3d3bea1';
+import { seg, easeSine, smooth, lerp } from './timeline.js?v=bce3d3bea1';
 
 const DEG = Math.PI / 180;
 

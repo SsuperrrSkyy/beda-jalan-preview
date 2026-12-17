@@ -1,4 +1,5 @@
-// Single source for wording, contact links, packages, and seed reviews.
+// Single source for wording, contact links, API endpoint, packages, and seed reviews.
+export const API_BASE = 'https://api-adentify.vokara.sbs';
 export const CTA_LABEL = 'Mulai Tes Minatku';
 export const CTA_MICRO = 'Tes minat gratis 3 menit untuk tahu kamu lebih condong ke IPA, IPS, atau dua-duanya.';
 

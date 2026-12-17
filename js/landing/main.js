@@ -1,9 +1,9 @@
 // Landing page glue: poster stage, lazy 3D + characters, scroll story, CTA -> desk -> paper flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=1616fe2d59';
-import { createHeroLayout, invalidateMetrics } from '../proto/hero-layout.js?v=1616fe2d59';
-import { createPaper } from '../proto/paper.js?v=1616fe2d59';
-import { createTimeline, seg, smooth } from './timeline.js?v=1616fe2d59';
-import { initSections } from './sections.js?v=1616fe2d59';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=bce3d3bea1';
+import { createHeroLayout, invalidateMetrics } from '../proto/hero-layout.js?v=bce3d3bea1';
+import { createPaper } from '../proto/paper.js?v=bce3d3bea1';
+import { createTimeline, seg, smooth } from './timeline.js?v=bce3d3bea1';
+import { initSections } from './sections.js?v=bce3d3bea1';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -107,7 +107,7 @@ function afterLoadIdle(cb) {
 }
 async function start3D() {
   try {
-    const mod = await import('../scene/classroom3d.js?v=1616fe2d59');
+    const mod = await import('../scene/classroom3d.js?v=bce3d3bea1');
     S.c3d = await mod.init({
       container: stage, canvas, sceneData: S.scene, startAt: wantedState === 'hero' ? 'hero' : 'desk',
       glbUrl: 'assets/3d/classroom.glb', dracoPath: 'vendor/three/addons/libs/draco/gltf/', onFrame,
@@ -116,7 +116,7 @@ async function start3D() {
     S.canvasOn = true; hero.classList.add('canvas-on'); html.dataset.mode = '3d';
     if (!reducedMotion) setTimeout(() => S.c3d && S.c3d.setBreath(S.state === 'story' ? 1 : 0), 900);
     // characters lazy-load with the 3D, off the critical path
-    const sm = await import('./story.js?v=1616fe2d59');
+    const sm = await import('./story.js?v=bce3d3bea1');
     S.story = await sm.createStory({ c3d: S.c3d, sceneData: S.scene, rigDebug });
     S.story.setProgress(tl.value);
   } catch (err) {
