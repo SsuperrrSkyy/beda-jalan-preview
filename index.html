@@ -29,32 +29,33 @@
 <link rel="preload" href="assets/fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/sky/sky-back.webp" as="image" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="js/scene/camera-math.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/desk-paper.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/quiz.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/result-page.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing/timeline.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing/sections.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/bukti.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/sky-sea.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/ribbons.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/sky-layers.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/config.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/quiz-data.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/page-turn.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/hexagon.js?v=9c46d53e71">
-<link rel="modulepreload" href="js/landing2/story-image.js?v=9c46d53e71">
-<link rel="stylesheet" href="css/tokens.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/prototype-3d.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/landing.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/landing2.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/test-paper.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/sections2.css?v=9c46d53e71">
-<link rel="stylesheet" href="css/result.css?v=9c46d53e71">
+<link rel="modulepreload" href="js/scene/camera-math.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/desk-paper.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/quiz.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/result-page.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/checkout.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/reviews.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing/timeline.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing/sections.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/bukti.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/sky-sea.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/ribbons.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/sky-layers.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/config.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/quiz-data.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/page-turn.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/hexagon.js?v=67f70330c8">
+<link rel="modulepreload" href="js/landing2/story-image.js?v=67f70330c8">
+<link rel="stylesheet" href="css/tokens.css?v=67f70330c8">
+<link rel="stylesheet" href="css/prototype-3d.css?v=67f70330c8">
+<link rel="stylesheet" href="css/landing.css?v=67f70330c8">
+<link rel="stylesheet" href="css/landing2.css?v=67f70330c8">
+<link rel="stylesheet" href="css/test-paper.css?v=67f70330c8">
+<link rel="stylesheet" href="css/sections2.css?v=67f70330c8">
+<link rel="stylesheet" href="css/result.css?v=67f70330c8">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
-<style>.preview-note{margin:10px 0 0;font:400 12px/1.5 "Inter",system-ui,sans-serif;color:inherit;opacity:.72}.sheet .preview-note{color:#3d3a5c;opacity:1}</style>
 </head>
 <body>
 <a class="skip" href="#hero-cta">Langsung ke tombol tes</a>
@@ -66,9 +67,9 @@
   </div>
   <a class="tn-brand" href="https://www.ruangguru.com" target="_blank" rel="noopener noreferrer" aria-label="Ruangguru (buka di tab baru)"><img src="assets/img/ruangguru-logo.svg" alt="Ruangguru" width="66" height="37"></a>
   <div class="tn-right">
-    <nav class="tn-links" aria-label="Bantuan"><a href="#faq">FAQ</a></nav>
+    <nav class="tn-links" aria-label="Bantuan"><a href="#faq">FAQ</a><a href="#ulasan">Ulasan</a></nav>
   </div>
-  <nav class="tn-menu" id="navMenu" hidden aria-label="Menu"><a href="#manfaat">Manfaat</a><a href="#faq">FAQ</a></nav>
+  <nav class="tn-menu" id="navMenu" hidden aria-label="Menu"><a href="#manfaat">Manfaat</a><a href="#faq">FAQ</a><a href="#ulasan">Ulasan</a></nav>
 </header>
 
 <main id="top">
@@ -107,7 +108,7 @@
       <span class="h1-l1" id="h1Words"><span class="w w-ipa"><span class="wt" data-t="IPA">IPA</span><svg class="const const-ipa" viewBox="-100 -52 200 104" aria-hidden="true" focusable="false"><g class="ln" fill="none"><polygon pathLength="1" style="--d:0.00s" points="57,2.5 37.4,11.9 0,15.9 -37.7,12.3 -57.5,2.7 -50.6,-8.4 -19.9,-14.7 19.5,-15.3 50.3,-7.6"/><polygon pathLength="1" style="--d:0.59s" points="36.3,27.5 2.9,18.5 -32,0.5 -52,-17.4 -47.9,-27 -20.8,-24.3 15.6,-10.3 45,8.6 53.4,23.5"/><polygon pathLength="1" style="--d:1.18s" points="24.6,5.9 -12.2,22.2 -43,27.7 -53.1,20.4 -39.1,3.6 -6.4,-14.4 29.1,-26 50.9,-25.6 49.2,-13"/><polyline pathLength="1" style="--d:1.67s" points="-54,-48 -50.6,-43.4 -50,-38.8 -52.8,-34.2 -56.6,-29.6 -58.2,-25"/><polyline pathLength="1" style="--d:1.86s" points="-54,-48 -57.4,-43.4 -58,-38.8 -55.2,-34.2 -51.4,-29.6 -49.8,-25"/><polyline pathLength="1" style="--d:2.15s" points="-54,-48 -54,-48"/><polyline pathLength="1" style="--d:2.34s" points="-50,-38.8 -58,-38.8"/><polyline pathLength="1" style="--d:2.53s" points="-56.6,-29.6 -51.4,-29.6"/><polygon pathLength="1" style="--d:2.32s" points="34,-50 42,-50 42,-40 52,-26 50,-22 26,-22 24,-26 34,-40"/><polyline pathLength="1" style="--d:2.81s" points="29,-30 47,-30"/></g><g class="sts"><circle class="st" style="--d:0.00s" cx="57" cy="2.5" r="0.99"/><circle class="st" style="--d:0.37s" cx="37.4" cy="11.9" r="0.99"/><circle class="st" style="--d:0.74s" cx="0" cy="15.9" r="0.77"/><circle class="st" style="--d:1.11s" cx="-37.7" cy="12.3" r="0.61"/><circle class="st" style="--d:1.48s" cx="-57.5" cy="2.7" r="0.61"/><circle class="st" style="--d:1.85s" cx="-50.6" cy="-8.4" r="0.61"/><circle class="st" style="--d:2.22s" cx="-19.9" cy="-14.7" r="0.99"/><circle class="st" style="--d:2.59s" cx="19.5" cy="-15.3" r="0.61"/><circle class="st" style="--d:2.96s" cx="50.3" cy="-7.6" r="0.77"/><circle class="st" style="--d:0.23s" cx="36.3" cy="27.5" r="0.61"/><circle class="st" style="--d:0.60s" cx="2.9" cy="18.5" r="0.61"/><circle class="st" style="--d:0.97s" cx="-32" cy="0.5" r="0.99"/><circle class="st" style="--d:1.34s" cx="-52" cy="-17.4" r="0.61"/><circle class="st" style="--d:1.71s" cx="-47.9" cy="-27" r="0.61"/><circle class="st" style="--d:2.08s" cx="-20.8" cy="-24.3" r="0.99"/><circle class="st" style="--d:2.45s" cx="15.6" cy="-10.3" r="0.77"/><circle class="st" style="--d:2.82s" cx="45" cy="8.6" r="0.99"/><circle class="st" style="--d:0.09s" cx="53.4" cy="23.5" r="0.77"/><circle class="st" style="--d:0.46s" cx="24.6" cy="5.9" r="0.77"/><circle class="st" style="--d:0.83s" cx="-12.2" cy="22.2" r="0.61"/><circle class="st" style="--d:1.20s" cx="-43" cy="27.7" r="0.61"/><circle class="st" style="--d:1.57s" cx="-53.1" cy="20.4" r="0.77"/><circle class="st" style="--d:1.94s" cx="-39.1" cy="3.6" r="0.77"/><circle class="st" style="--d:2.31s" cx="-6.4" cy="-14.4" r="0.99"/><circle class="st" style="--d:2.68s" cx="29.1" cy="-26" r="0.99"/><circle class="st" style="--d:3.05s" cx="50.9" cy="-25.6" r="0.61"/><circle class="st" style="--d:0.32s" cx="49.2" cy="-13" r="0.61"/><circle class="st" style="--d:0.69s" cx="0" cy="0" r="1.32"/><circle class="st" style="--d:1.06s" cx="-54" cy="-48" r="0.5"/><circle class="st" style="--d:1.43s" cx="-50.6" cy="-43.4" r="0.5"/><circle class="st" style="--d:1.80s" cx="-50" cy="-38.8" r="0.5"/><circle class="st" style="--d:2.17s" cx="-52.8" cy="-34.2" r="0.5"/><circle class="st" style="--d:2.54s" cx="-56.6" cy="-29.6" r="0.5"/><circle class="st" style="--d:2.91s" cx="-58.2" cy="-25" r="0.5"/><circle class="st" style="--d:0.18s" cx="-54" cy="-48" r="0.5"/><circle class="st" style="--d:0.55s" cx="-57.4" cy="-43.4" r="0.5"/><circle class="st" style="--d:0.92s" cx="-58" cy="-38.8" r="0.5"/><circle class="st" style="--d:1.29s" cx="-55.2" cy="-34.2" r="0.5"/><circle class="st" style="--d:1.66s" cx="-51.4" cy="-29.6" r="0.5"/><circle class="st" style="--d:2.03s" cx="-49.8" cy="-25" r="0.5"/><circle class="st" style="--d:2.40s" cx="34" cy="-50" r="0.61"/><circle class="st" style="--d:2.77s" cx="42" cy="-50" r="0.61"/><circle class="st" style="--d:0.04s" cx="42" cy="-40" r="0.61"/><circle class="st" style="--d:0.41s" cx="52" cy="-26" r="0.61"/><circle class="st" style="--d:0.78s" cx="50" cy="-22" r="0.61"/><circle class="st" style="--d:1.15s" cx="26" cy="-22" r="0.61"/><circle class="st" style="--d:1.52s" cx="24" cy="-26" r="0.61"/><circle class="st" style="--d:1.89s" cx="34" cy="-40" r="0.61"/></g></svg></span><span class="atau-wrap"><svg class="thread" viewBox="-100 -20 200 40" aria-hidden="true" focusable="false"><path class="tl" pathLength="1" d="M-96 6Q-50 -14 0 -3T96 6"/><g class="sts"><circle class="st" style="--d:.2s" cx="-96" cy="6" r="1.8"/><circle class="st" style="--d:1.1s" cx="96" cy="6" r="1.8"/><circle class="st" style="--d:.7s" cx="0" cy="-12" r="1.3"/></g><circle class="spark" r="2.2"><animateMotion dur="5.5s" repeatCount="indefinite" path="M-96 6Q-50 -14 0 -3T96 6" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"/></circle></svg><span class="atau">atau</span></span><span class="w w-ips"><span class="wt" data-t="IPS?">IPS?</span><svg class="const const-ips" viewBox="-100 -52 200 104" aria-hidden="true" focusable="false"><g class="ln" fill="none"><polygon pathLength="1" style="--d:0.00s" points="31.2,-0.1 26.9,15.6 15.5,27 0.3,30.9 -15.2,26.7 -26.8,15.5 -31.2,-0.1 -26.7,-15.6 -15.2,-26.8 -0.2,-31.1 15.3,-27.1 26.8,-15.5"/><polygon pathLength="1" style="--d:0.59s" points="11.3,-0.3 7.6,21.6 0,31.1 -7.9,21.6 -10.7,0.4 -7.6,-21.7 -0,-30.7 8.2,-21.8"/><polygon pathLength="1" style="--d:0.98s" points="23.1,-0.1 16.2,21.9 -0.1,30.7 -15.8,21.9 -23.4,0.1 -16.6,-21.9 0,-30.6 16.4,-22.3"/><polyline pathLength="1" style="--d:1.37s" points="-31,0 31,0"/><polyline pathLength="1" style="--d:1.56s" points="-26,-16 -9,-19 9,-19 26,-16"/><polyline pathLength="1" style="--d:1.75s" points="-26,16 -9,19 9,19 26,16"/><polyline pathLength="1" style="--d:1.44s" points="0,-31 0,31"/><polygon pathLength="1" style="--d:2.03s" points="-37,-38 -39.6,-31.6 -46,-29 -52.4,-31.6 -55,-38 -52.4,-44.4 -46,-47 -39.6,-44.4"/><polygon pathLength="1" style="--d:2.32s" points="-46,-51 -42.5,-38 -46,-25 -49.5,-38"/><polyline pathLength="1" style="--d:2.61s" points="-59,-38 -33,-38"/><polygon pathLength="1" style="--d:2.40s" points="26,-46 39,-42 52,-46 52,-30 39,-26 26,-30"/><polyline pathLength="1" style="--d:2.89s" points="39,-42 39,-26"/><polyline pathLength="1" style="--d:3.18s" points="30,-40 37,-37.5"/><polyline pathLength="1" style="--d:3.37s" points="41,-37.5 48,-40"/></g><g class="sts"><circle class="st" style="--d:0.00s" cx="31.2" cy="-0.1" r="0.83"/><circle class="st" style="--d:0.37s" cx="26.9" cy="15.6" r="0.83"/><circle class="st" style="--d:0.74s" cx="15.5" cy="27" r="0.83"/><circle class="st" style="--d:1.11s" cx="0.3" cy="30.9" r="0.61"/><circle class="st" style="--d:1.48s" cx="-15.2" cy="26.7" r="0.61"/><circle class="st" style="--d:1.85s" cx="-26.8" cy="15.5" r="0.61"/><circle class="st" style="--d:2.22s" cx="-31.2" cy="-0.1" r="0.61"/><circle class="st" style="--d:2.59s" cx="-26.7" cy="-15.6" r="0.61"/><circle class="st" style="--d:2.96s" cx="-15.2" cy="-26.8" r="0.61"/><circle class="st" style="--d:0.23s" cx="-0.2" cy="-31.1" r="0.61"/><circle class="st" style="--d:0.60s" cx="15.3" cy="-27.1" r="0.61"/><circle class="st" style="--d:0.97s" cx="26.8" cy="-15.5" r="0.83"/><circle class="st" style="--d:1.34s" cx="11.3" cy="-0.3" r="0.55"/><circle class="st" style="--d:1.71s" cx="0" cy="31.1" r="0.55"/><circle class="st" style="--d:2.08s" cx="-10.7" cy="0.4" r="0.55"/><circle class="st" style="--d:2.45s" cx="-0" cy="-30.7" r="0.55"/><circle class="st" style="--d:2.82s" cx="23.1" cy="-0.1" r="0.55"/><circle class="st" style="--d:0.09s" cx="-0.1" cy="30.7" r="0.55"/><circle class="st" style="--d:0.46s" cx="-23.4" cy="0.1" r="0.55"/><circle class="st" style="--d:0.83s" cx="0" cy="-30.6" r="0.55"/><circle class="st" style="--d:1.20s" cx="0" cy="0" r="1.21"/><circle class="st" style="--d:1.57s" cx="-37" cy="-38" r="0.61"/><circle class="st" style="--d:1.94s" cx="-46" cy="-29" r="0.61"/><circle class="st" style="--d:2.31s" cx="-55" cy="-38" r="0.61"/><circle class="st" style="--d:2.68s" cx="-46" cy="-47" r="0.61"/><circle class="st" style="--d:3.05s" cx="-46" cy="-51" r="0.83"/><circle class="st" style="--d:0.32s" cx="-46" cy="-25" r="0.66"/><circle class="st" style="--d:0.69s" cx="-46" cy="-38" r="0.77"/><circle class="st" style="--d:1.06s" cx="26" cy="-46" r="0.61"/><circle class="st" style="--d:1.43s" cx="39" cy="-42" r="0.61"/><circle class="st" style="--d:1.80s" cx="52" cy="-46" r="0.61"/><circle class="st" style="--d:2.17s" cx="52" cy="-30" r="0.61"/><circle class="st" style="--d:2.54s" cx="39" cy="-26" r="0.61"/><circle class="st" style="--d:2.91s" cx="26" cy="-30" r="0.61"/></g></svg></span></span>
       <span class="h1-l2">Biar Minatmu yang Jawab.</span>
     </h1>
-    <button type="button" class="btn btn-cta hero-btn" id="hero-cta" data-start data-cta>Ikuti Jalanku</button>
+    <button type="button" class="btn btn-cta hero-btn" id="hero-cta" data-start data-cta>Mulai Tes Minatku</button>
     <p class="hero-offer">Tes minat gratis · 3 menit</p>
     <p class="micro hero-micro">Tes minat gratis 3 menit untuk tahu kamu lebih condong ke IPA, IPS, atau dua-duanya.</p>
   </div>
@@ -121,7 +122,7 @@
     <button type="button" class="hot hot-ips" data-dx=".58" data-dy=".15" aria-expanded="false"><span class="hot-dot" aria-hidden="true"></span><span class="sr">Globe</span><span class="hot-card"><b>Jalan Sosial-Humaniora</b>Penasaran sama manusia dan budaya? Itu jalannya.</span></button>
     <button type="button" class="hot hot-ips" data-dx=".695" data-dy="-.045" aria-expanded="false"><span class="hot-dot" aria-hidden="true"></span><span class="sr">Peta</span><span class="hot-card"><b>Jalan Sosial-Humaniora</b>Tertarik sejarah dan kenapa kota tumbuh? Jalan ini juga.</span></button>
   </div>
-  <div class="desk-cta" id="deskCta"><button type="button" class="btn btn-cta" id="desk-btn" data-start data-cta>Ikuti Jalanku</button><p class="desk-micro">Gratis · tanpa akun</p></div>
+  <div class="desk-cta" id="deskCta"><button type="button" class="btn btn-cta" id="desk-btn" data-start data-cta>Mulai Tes Minatku</button><p class="desk-micro">Gratis · tanpa akun</p></div>
 
   <div class="sheet-layer" id="sheetLayer" hidden>
     <div class="sheet test-paper" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -163,9 +164,8 @@
           </fieldset>
           <details class="privacy">
             <summary>Dengan mengerjakan tes ini, kamu menyetujui <span>Kebijakan Privasi</span>.</summary>
-            <p>Prototipe ini tidak menyimpan atau mengirim biodata yang kamu isi.</p>
+            <p>Buat mencatat hasil tesmu. Kalau kamu setuju, datamu juga dipakai buat mengirim info belajar.</p>
           </details>
-          <p class="preview-note">Ini prototipe tugas: data yang kamu isi tidak disimpan atau dikirim ke mana pun.</p>
           <div class="paper-form-actions">
             <button type="button" class="paper-return paper-return--classroom" data-close>
               <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21h18M5 21V4h12v3M8 21V6l8 3v12m-4-8v1m6 0h4m0 0-2-2m2 2-2 2"/></svg>
@@ -185,6 +185,9 @@
             <p class="paper-school">SMA PLUS ADENTIFY</p>
             <p class="paper-doc-title">TES PETA MINAT</p>
           </div>
+          <button type="button" class="paper-close" data-close aria-label="Kembali ke kelas" title="Kembali ke kelas">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
         </header>
         <div class="paper-soal-top">
           <p class="paper-kind">Lembar soal</p>
@@ -206,9 +209,9 @@
               <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 3h4l4 4v13H9v-5m8-12v4h4M13 11h5M13 15h5M10 12H3m0 0 3-3m-3 3 3 3"/></svg>
               <span id="qBackLabel">Kembali ke biodata</span>
             </button>
-            <button type="button" class="paper-return paper-return--classroom" data-close>
-              <svg class="paper-return-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21h18M5 21V4h12v3M8 21V6l8 3v12m-4-8v1m6 0h4m0 0-2-2m2 2-2 2"/></svg>
-              <span>Kembali ke kelas</span>
+            <button type="button" class="btn paper-submit paper-next" id="qNext" disabled>
+              <span class="paper-submit-label" id="qNextLabel">Soal selanjutnya</span>
+              <span class="paper-submit-stub" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg></span>
             </button>
           </div>
         </footer>
@@ -339,7 +342,7 @@
         <h3>Terima Peta Minat berstempel</h3><p>Tipe minatmu, 5 mapel, dan 5 contoh profesi. Bisa disimpan jadi PDF atau dibagikan ke teman.</p>
       </li>
     </ol>
-    <div class="cta-row" data-reveal><button type="button" class="btn btn-cta" data-start>Ikuti Jalanku</button><p class="cta-micro">Gratis dan tanpa bikin akun.</p></div>
+    <div class="cta-row" data-reveal><button type="button" class="btn btn-cta" data-start>Mulai Tes Minatku</button><p class="cta-micro">Gratis dan tanpa bikin akun.</p></div>
   </div>
 </section>
 
@@ -349,16 +352,96 @@
     <h2 class="display" id="t-faq" data-reveal>Pertanyaan yang Mungkin Lagi Kamu <em class="acc">Pikirin</em></h2>
     <div class="chat" data-reveal>
       <div class="msg">
-        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a1"><span class="who">Kamu</span><span class="txt">Kalau hasilnya Penjelajah Manusia, berarti aku wajib masuk IPS?</span><i aria-hidden="true"></i></button></h3>
+        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a1"><span class="txt">Kalau hasilnya Penjelajah Manusia, berarti aku wajib masuk IPS?</span><i aria-hidden="true"></i></button></h3>
         <div class="a-bubble" id="a1" hidden><span class="who">Tim Peta Minat</span><p>Nggak wajib. Hasilnya cuma panduan awal buat kenal kecenderunganmu. Keputusan akhirnya tetap di tanganmu, enaknya diobrolin bareng orang tua dan guru BK.</p></div>
       </div>
       <div class="msg">
-        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a2"><span class="who">Kamu</span><span class="txt">Ada tipe yang lebih bagus nggak, sih?</span><i aria-hidden="true"></i></button></h3>
+        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a2"><span class="txt">Ada tipe yang lebih bagus nggak, sih?</span><i aria-hidden="true"></i></button></h3>
         <div class="a-bubble" id="a2" hidden><span class="who">Tim Peta Minat</span><p>Nggak ada. Ketiga tipe punya kekuatan dan peluang yang setara. Kota mini tadi juga butuh semuanya, kan?</p></div>
       </div>
       <div class="msg">
-        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a3"><span class="who">Kamu</span><span class="txt">Dataku dipakai buat apa?</span><i aria-hidden="true"></i></button></h3>
-        <div class="a-bubble" id="a3" hidden><span class="who">Tim Peta Minat</span><p>Buat mencatat hasil tesmu dan, kalau kamu setuju, mengirim info belajar. Nggak dipakai buat hal lain.</p></div>
+        <h3 class="q-bubble"><button type="button" aria-expanded="false" aria-controls="a3"><span class="txt">Dataku dipakai buat apa?</span><i aria-hidden="true"></i></button></h3>
+        <div class="a-bubble" id="a3" hidden><span class="who">Tim Peta Minat</span><p>Buat mencatat hasil tesmu. Kalau kamu setuju, datamu juga dipakai buat mengirim info belajar.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-ulasan" id="ulasan" aria-labelledby="t-ulasan">
+  <div class="wrap">
+    <p class="tag" data-reveal><i aria-hidden="true"></i>Kata pengguna Ruangguru</p>
+    <h2 class="display" id="t-ulasan" data-reveal>Ulasan Mereka yang Sudah Belajar di <em class="acc">Ruangguru</em></h2>
+    <p class="lead" data-reveal>Pengalaman nyata siswa IPA dan IPS yang sudah memakai ruangbelajar. Pernah pakai juga? Bagikan bintang dan ceritamu di sini.</p>
+
+    <div class="rev-layout" data-reveal>
+      <aside class="rev-side">
+        <div class="rev-summary" aria-label="Ringkasan rating pengguna">
+          <div class="rev-score-row">
+            <p class="rev-avg" id="revAvg">4.8</p>
+            <div>
+              <div class="rev-stars rev-stars-lg" id="revAvgStars" aria-hidden="true"></div>
+              <p class="rev-count" id="revCount">5 ulasan</p>
+            </div>
+          </div>
+          <ol class="rev-bars" id="revBars" aria-label="Sebaran bintang 1 sampai 5"></ol>
+        </div>
+
+        <form class="rev-form" id="revForm" novalidate>
+          <h3 class="rev-form-title">Tulis ulasanmu</h3>
+          <p class="rev-form-sub">Beri bintang 1 sampai 5 dan cerita singkatmu pakai Ruangguru.</p>
+
+          <fieldset class="star-picker">
+            <legend>Rating bintang</legend>
+            <div class="star-picker-row" id="starPicker" role="radiogroup" aria-label="Pilih rating bintang 1 sampai 5">
+              <button type="button" class="star-btn" data-star="1" aria-label="1 bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z"/></svg></button>
+              <button type="button" class="star-btn" data-star="2" aria-label="2 bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z"/></svg></button>
+              <button type="button" class="star-btn" data-star="3" aria-label="3 bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z"/></svg></button>
+              <button type="button" class="star-btn" data-star="4" aria-label="4 bintang" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z"/></svg></button>
+              <button type="button" class="star-btn" data-star="5" aria-label="5 bintang" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z"/></svg></button>
+            </div>
+            <span class="star-caption" id="starCaption">5/5 · Sangat membantu</span>
+          </fieldset>
+
+          <div class="rev-fields">
+            <label class="rev-field">
+              <span>Nama panggilan</span>
+              <input type="text" id="revName" name="name" maxlength="40" placeholder="mis. Raka" required autocomplete="nickname">
+            </label>
+            <label class="rev-field">
+              <span>Kelas / sekolah <small>(opsional)</small></span>
+              <input type="text" id="revMeta" name="meta" maxlength="60" placeholder="mis. Kelas 10 IPA · SMAN 3">
+            </label>
+          </div>
+
+          <fieldset class="rev-track-pick">
+            <legend>Jalur belajar</legend>
+            <div class="rev-track-pills">
+              <label><input type="radio" name="track" value="ipa" checked><span>IPA</span></label>
+              <label><input type="radio" name="track" value="ips"><span>IPS</span></label>
+              <label><input type="radio" name="track" value="dd"><span>Dua-duanya</span></label>
+            </div>
+          </fieldset>
+
+          <label class="rev-field">
+            <span>Cerita pengalamanmu</span>
+            <textarea id="revText" name="text" rows="3" maxlength="280" placeholder="Fitur apa yang paling ngebantu pas belajar di Ruangguru?" required></textarea>
+            <span class="rev-char" id="revChar">0/280</span>
+          </label>
+
+          <button type="submit" class="rev-submit">Kirim Ulasan</button>
+          <p class="rev-msg" id="revMsg" role="status" aria-live="polite"></p>
+        </form>
+      </aside>
+
+      <div class="rev-main">
+        <div class="rev-filters" id="revFilters" role="tablist" aria-label="Filter ulasan">
+          <button type="button" class="rev-chip" data-filter="all" aria-selected="true">Semua</button>
+          <button type="button" class="rev-chip" data-filter="5" aria-selected="false">5 ★</button>
+          <button type="button" class="rev-chip" data-filter="4" aria-selected="false">4 ★</button>
+          <button type="button" class="rev-chip" data-filter="ipa" aria-selected="false">IPA</button>
+          <button type="button" class="rev-chip" data-filter="ips" aria-selected="false">IPS</button>
+        </div>
+        <div class="rev-list" id="revList"></div>
       </div>
     </div>
   </div>
@@ -371,11 +454,16 @@
     <div class="foot-bottom">
       <div class="foot-left">
         <p class="credit">Campaign by <a class="credit-link" href="https://www.instagram.com/adentifyagency/" target="_blank" rel="noopener noreferrer" aria-label="Adentify di Instagram (buka di tab baru)"><img src="assets/img/adentify-logo.svg" alt="Adentify" width="27" height="22"></a></p>
-    <p class="preview-note">Prototipe tugas kuliah, bukan situs resmi Ruangguru.</p>
-        <p class="ident">Adentify · [nama anggota/kelompok] · [email kontak] · [kota]</p>
       </div>
       <div class="foot-right">
-        <nav class="foot-links" aria-label="Tautan footer"><a href="#privasi">Kebijakan Privasi</a><a href="#syarat">Syarat &amp; Ketentuan</a><a href="#kontak">Kontak</a></nav>
+        <nav class="foot-links" aria-label="Tautan footer">
+          <a href="#privasi" data-legal="privasi">Kebijakan Privasi</a>
+          <a href="#syarat" data-legal="syarat">Syarat &amp; Ketentuan</a>
+          <a class="foot-wa" id="footWa" href="https://wa.me/6288210959147" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.2a9.8 9.8 0 0 0-8.46 14.74L2.2 21.8l5.02-1.31A9.8 9.8 0 1 0 12 2.2Zm5.72 13.84c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.13.11-1.82-.11-.42-.14-.96-.32-1.65-.62-2.9-1.25-4.79-4.18-4.94-4.38-.14-.19-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.2-.14.32-.29.49-.14.17-.3.38-.43.51-.15.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.08.12.08.7-.16 1.38Z"/></svg>
+            <span>Kontak WhatsApp</span>
+          </a>
+        </nav>
         <a class="foot-brand" href="https://www.ruangguru.com" target="_blank" rel="noopener noreferrer" aria-label="Ruangguru (buka di tab baru)"><img class="foot-logo" src="assets/img/ruangguru-logo.svg" alt="Ruangguru" width="66" height="37"></a>
       </div>
     </div>
@@ -482,17 +570,30 @@
     <section class="h-sec h-next" aria-labelledby="hNextTitle">
       <div class="h-wrap">
         <div class="h-next-in">
-          <div>
-            <p class="h-label"><i aria-hidden="true"></i>Langkah berikutnya</p>
-            <h3 class="h-h3" id="hNextTitle"><span id="hNext"></span></h3>
-            <p class="h-note" id="hNote"></p>
+          <div class="h-next-head">
+            <div>
+              <p class="h-label"><i aria-hidden="true"></i>Langkah berikutnya · Paket Ruangguru</p>
+              <h3 class="h-h3" id="hNextTitle"><span id="hNext"></span></h3>
+              <p class="h-note" id="hNote"></p>
+            </div>
+            <p class="h-track-pill" id="hTrackPill"></p>
           </div>
-          <div class="h-next-acts">
-            <a class="h-btn h-btn-solid" id="hPromo" href="#" target="_blank" rel="noopener" hidden></a>
-            <button type="button" class="h-btn h-btn-glass" id="hRetry">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
-              <span>Ulangi tes</span>
-            </button>
+
+          <div class="h-packages" id="hPackages" role="radiogroup" aria-label="Pilihan paket ruangbelajar Ruangguru"></div>
+
+          <div class="h-next-foot">
+            <p class="h-paid-badge" id="hPaidBadge" hidden></p>
+            <div class="h-next-acts">
+              <button type="button" class="h-btn h-btn-solid h-btn-big" id="hCheckoutBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h15l-1.5 9h-12zM6 6 5 3H2m7 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>
+                <span id="hCheckoutLabel">Checkout Paket</span>
+              </button>
+              <a class="h-btn h-btn-solid" id="hPromo" href="#" target="_blank" rel="noopener" hidden></a>
+              <button type="button" class="h-btn h-btn-glass" id="hRetry">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>
+                <span>Ulangi tes</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -530,14 +631,188 @@
     <footer class="h-foot">
       <div class="h-wrap">
         <p>Disusun oleh <img src="assets/img/adentify-logo.svg" alt="Adentify" width="20" height="16"> untuk kampanye Beda Jalan, Satu Tujuan.</p>
-        <p class="preview-note">Prototipe tugas kuliah, bukan situs resmi Ruangguru.</p>
       </div>
     </footer>
   </div>
 </section>
+
+<div class="co-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="coTitle" hidden>
+  <div class="co-dialog" id="coDialog">
+    <header class="co-head">
+      <div class="co-brand">
+        <img src="assets/img/ruangguru-logo.svg" alt="Ruangguru" width="54" height="30">
+        <div>
+          <p class="co-eyebrow" id="coStepLabel">Langkah 1 dari 2 · Ringkasan</p>
+          <h2 id="coTitle" tabindex="-1">Checkout Paket Belajar</h2>
+        </div>
+      </div>
+      <button type="button" class="co-close" id="coClose" aria-label="Tutup checkout">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="co-steps" aria-hidden="true">
+      <span class="co-step is-active" data-co-ind="1"><b>1</b>Ringkasan</span>
+      <i class="co-step-line"></i>
+      <span class="co-step" data-co-ind="2"><b>2</b>Bayar QRIS</span>
+      <i class="co-step-line"></i>
+      <span class="co-step" data-co-ind="3"><b>3</b>Selesai</span>
+    </div>
+
+    <div class="co-body" id="coStep1">
+      <div class="co-context" id="coContext"></div>
+
+      <section class="co-block">
+        <h3 class="co-h3">Pilih paket ruangbelajar</h3>
+        <div class="co-pkg-list" id="coPkgList"></div>
+      </section>
+
+      <section class="co-block">
+        <h3 class="co-h3">Data penerima akses</h3>
+        <form id="coBuyerForm" novalidate>
+          <div class="co-grid">
+            <label class="co-field">
+              <span>Nama lengkap / panggilan</span>
+              <input type="text" id="coNama" name="nama" required placeholder="mis. Dinda">
+            </label>
+            <label class="co-field">
+              <span>Kelas &amp; asal sekolah</span>
+              <input type="text" id="coKelas" name="kelas" placeholder="mis. 9B, SMP 1">
+            </label>
+            <label class="co-field">
+              <span>Email aktif</span>
+              <input type="email" id="coEmail" name="email" required placeholder="nama@email.com">
+            </label>
+            <label class="co-field">
+              <span>Nomor WhatsApp</span>
+              <input type="tel" id="coTelp" name="telepon" required placeholder="08xx xxxx xxxx">
+            </label>
+          </div>
+          <p class="co-err" id="coFormErr" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="co-block">
+        <h3 class="co-h3">Kode promo</h3>
+        <div class="co-voucher-row">
+          <input type="text" id="coVoucherInput" placeholder="Masukkan kode promo" autocomplete="off">
+          <button type="button" class="co-voucher-btn" id="coVoucherApply">Pakai</button>
+        </div>
+        <div class="co-voucher-hint">
+          <button type="button" class="co-voucher-chip" id="coVoucherChip" data-code="PETAMINAT10">Pakai <b>PETAMINAT10</b> (diskon tambahan 10%)</button>
+          <span class="co-voucher-status" id="coVoucherStatus" role="status"></span>
+        </div>
+      </section>
+
+      <section class="co-block">
+        <h3 class="co-h3">Metode pembayaran</h3>
+        <div class="co-method is-selected">
+          <div class="co-method-badge" aria-hidden="true">QRIS</div>
+          <div>
+            <strong>QRIS Instan</strong>
+            <p>GoPay, OVO, DANA, ShopeePay, m-BCA, Livin', dan semua bank QRIS.</p>
+          </div>
+          <span class="co-method-free">Gratis admin</span>
+        </div>
+      </section>
+
+      <section class="co-summary">
+        <div class="co-row"><span>Harga normal</span><span id="coSumNormal"></span></div>
+        <div class="co-row is-save"><span>Diskon promo ruangbelajar</span><span id="coSumPromo"></span></div>
+        <div class="co-row is-save" id="coSumVoucherRow" hidden><span>Voucher <b id="coSumVoucherCode"></b></span><span id="coSumVoucherAmt"></span></div>
+        <div class="co-row"><span>Biaya layanan QRIS</span><span>Rp0</span></div>
+        <div class="co-row is-total"><span>Total pembayaran</span><strong id="coSumTotal"></strong></div>
+      </section>
+
+      <div class="co-actions">
+        <button type="button" class="co-btn co-btn-primary" id="coToQris">
+          <span id="coToQrisLabel">Bayar dengan QRIS</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="co-body" id="coStep2" hidden>
+      <div class="co-qris-top">
+        <div>
+          <p class="co-order-id">No. Pesanan <strong id="coOrderId"></strong></p>
+          <p class="co-order-pkg" id="coOrderPkg"></p>
+        </div>
+        <div class="co-timer" aria-live="off">
+          <span>Batas bayar</span>
+          <strong id="coTimer">15:00</strong>
+        </div>
+      </div>
+
+      <div class="co-qris-card">
+        <div class="co-qris-head">
+          <span class="co-qris-logo">QRIS</span>
+          <span class="co-qris-nmid">NMID: ID1026000018891 · SIMULASI</span>
+        </div>
+        <p class="co-qris-merchant">RUANGGURU · RUANGBELAJAR</p>
+        <div class="co-qris-amount-row">
+          <strong class="co-qris-amount" id="coQrisAmount"></strong>
+          <button type="button" class="co-copy" id="coCopyAmount">Salin nominal</button>
+        </div>
+        <div class="co-qr-frame" id="coQrFrame" role="img" aria-label="Mockup kode QRIS dummy untuk simulasi pembayaran"></div>
+        <p class="co-qris-demo-tag">Mockup QRIS dummy · tidak menarik saldo sungguhan</p>
+        <div class="co-wallets" aria-label="Didukung e-wallet dan mobile banking">
+          <span>GoPay</span><span>OVO</span><span>DANA</span><span>ShopeePay</span><span>BCA</span><span>Mandiri</span><span>BRI</span>
+        </div>
+      </div>
+
+      <ol class="co-how">
+        <li>Buka aplikasi e-wallet atau mobile banking yang mendukung QRIS.</li>
+        <li>Pindai kode di atas, atau klik tombol simulasi di bawah untuk menguji alur pembayaran.</li>
+        <li>Akses paket langsung aktif begitu pembayaran terverifikasi.</li>
+      </ol>
+
+      <div class="co-actions co-actions-split">
+        <button type="button" class="co-btn co-btn-ghost" id="coBackStep1">Ubah paket / data</button>
+        <button type="button" class="co-btn co-btn-primary" id="coConfirmPay">Simulasikan Pembayaran Berhasil</button>
+      </div>
+    </div>
+
+    <div class="co-body" id="coStep3" hidden>
+      <div class="co-done">
+        <div class="co-done-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7.5"/></svg>
+        </div>
+        <h3>Pembayaran Berhasil!</h3>
+        <p class="co-done-sub">Akses belajar <strong id="coDonePkg"></strong> sudah tercatat atas namamu (simulasi QRIS).</p>
+
+        <dl class="co-receipt">
+          <div><dt>Nomor pesanan</dt><dd id="coDoneId"></dd></div>
+          <div><dt>Status</dt><dd><span class="co-status-pill">Lunas · Simulasi QRIS</span></dd></div>
+          <div><dt>Penerima akses</dt><dd id="coDoneBuyer"></dd></div>
+          <div><dt>Rekomendasi jalur</dt><dd id="coDoneTrack"></dd></div>
+          <div><dt>Waktu transaksi</dt><dd id="coDoneTime"></dd></div>
+          <div class="is-total"><dt>Total dibayar</dt><dd id="coDoneTotal"></dd></div>
+        </dl>
+
+        <div class="co-actions co-actions-split">
+          <a class="co-btn co-btn-wa" id="coDoneWa" href="#" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
+          <button type="button" class="co-btn co-btn-primary" id="coFinishBtn">Kembali ke Peta Minat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="legal-backdrop" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
+  <div class="legal-dialog">
+    <header class="legal-head">
+      <h2 id="legalTitle" tabindex="-1">Kebijakan Privasi</h2>
+      <button type="button" class="co-close" id="legalClose" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="legal-body" id="legalBody"></div>
+  </div>
+</div>
+
 <div class="mbar cue" id="mbar">
   <button type="button" class="scroll-btn" id="scrollBtn" aria-label="Scroll ke bagian berikutnya"><span>Scroll</span><svg viewBox="0 0 14 22" aria-hidden="true" focusable="false"><path d="M7 2v16M2.5 13.5 7 18l4.5-4.5"/></svg></button>
-  <button type="button" class="btn btn-cta" data-start data-cta>Ikuti Jalanku</button>
+  <button type="button" class="btn btn-cta" data-start data-cta>Mulai Tes Minatku</button>
 </div>
 <svg class="defs-only" width="0" height="0" aria-hidden="true" focusable="false">
   <filter id="inkStamp" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
@@ -547,6 +822,6 @@
     <feComposite in="d" in2="a" operator="in"/>
   </filter>
 </svg>
-<script type="module" src="js/landing2/main.js?v=9c46d53e71"></script>
+<script type="module" src="js/landing2/main.js?v=67f70330c8"></script>
 </body>
 </html>

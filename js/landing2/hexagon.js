@@ -1,6 +1,6 @@
 // Hexagon Kekuatanmu: one geometry for the Peta Minat page (SVG on a glass card, hexGlassSVG)
 // and the Instagram Story image (canvas, see story-image.js). Corners go clockwise from the top, sides alternating.
-import { STRENGTHS } from './quiz-data.js?v=9c46d53e71';
+import { STRENGTHS } from './quiz-data.js?v=67f70330c8';
 
 // 24x24 line icons, also used as Path2D on the canvas
 export const ICONS = {

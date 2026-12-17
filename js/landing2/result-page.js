@@ -3,10 +3,11 @@
 // card, all over a 3D room of the profession (3d/build_chibi.py --scene --frame wide|tall). The first screen is placed
 // around where the figures stand in that render, so the hexagon is on it without scrolling at any window size.
 // Everything is computed here from the answers. The biodata (nickname, class) is shown but never stored or sent.
-import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=9c46d53e71';
-import { SHARE_UTM, PROMO } from './config.js?v=9c46d53e71';
-import { hexGlassSVG, ICONS } from './hexagon.js?v=9c46d53e71';
-import { renderStory, preloadStory } from './story-image.js?v=9c46d53e71';
+import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=67f70330c8';
+import { SHARE_UTM, PROMO, PACKAGES } from './config.js?v=67f70330c8';
+import { formatRupiah } from './checkout.js?v=67f70330c8';
+import { hexGlassSVG, ICONS } from './hexagon.js?v=67f70330c8';
+import { renderStory, preloadStory } from './story-image.js?v=67f70330c8';
 
 // the photo: a chibi in the outfit and the room of a profession that fits the result (not personal data; this tab only)
 const AVATAR_KEY = 'bjst.avatar', PROF_KEY = 'bjst.profesi';
@@ -39,14 +40,15 @@ const modeFor = (W, H) => (W >= 1100 && W / H >= 1.25 ? 'wide' : W >= 760 && W /
 const frameFor = (W, H) => (modeFor(W, H) === 'poster' ? 'tall' : 'wide');
 const hiResFor = (W, H) => Math.max(W, 2 * H) * (window.devicePixelRatio || 1) > 2100;   // the wide picture's width on screen
 
-export function createResultPage({ reduced = false, onOpen = () => {}, onClose = () => {}, onRetry = () => {}, onBack = () => {} } = {}) {
+export function createResultPage({ reduced = false, onOpen = () => {}, onClose = () => {}, onRetry = () => {}, onBack = () => {}, onCheckout = () => {} } = {}) {
   const $ = (id) => document.getElementById(id);
   const root = $('hasil'), stage = $('hStage'), bar = root.querySelector('.h-bar'), titleBox = root.querySelector('.h-titleblock');
   const card = root.querySelector('.h-hexcard'), dock = $('hDock'), dockLow = $('hDockLow'), aside = $('hAside');
   const shots = [...root.querySelectorAll('.h-scene-img')], blur = root.querySelector('.h-backdrop img');
   const sections = [...root.querySelectorAll('.h-sec')];
   let isOpen = false, busy = false, pushed = false, returnTo = null, madeInert = [], openTimer = 0, leanTimer = 0;
-  let answers = [], nama = '', kelas = '', type = 'dd', prof = null, profOpts = [], avatar = 'berdua', profId = '', lean = 50;
+  let answers = [], nama = '', kelas = '', email = '', telepon = '', type = 'dd', prof = null, profOpts = [], avatar = 'berdua', profId = '', lean = 50;
+  let selectedPkgId = 'rb-master-to', lastOrder = null;
   let geo = { mode: '', frame: '', ft: 0 }, hiRes = false;
   try {
     const a = sessionStorage.getItem(AVATAR_KEY); if (a in AVATARS) avatar = a;
@@ -143,11 +145,50 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
       + `<span class="h-side is-${SUBJECT_SIDE[s]}">${mixed ? LEAN[SUBJECT_SIDE[s]] : `<span class="sr">${LEAN[SUBJECT_SIDE[s]]}</span>`}</span></li>`).join('');
     $('hNext').textContent = t.next;
     $('hNote').textContent = REMINDER;
+    selectedPkgId = type === 'dd' ? 'rb-bundling-tahun' : 'rb-master-to';
+    renderPackages();
     const promo = $('hPromo');
     promo.hidden = !(PROMO.on && PROMO.href);
     if (!promo.hidden) { promo.textContent = PROMO.label; promo.href = PROMO.href; }
     $('storyToast').textContent = '';
     showPhoto();
+  }
+  function renderPackages() {
+    const box = $('hPackages');
+    if (!box) return;
+    const trackText = type === 'st' ? 'Rekomendasi jalur IPA' : type === 'sh' ? 'Rekomendasi jalur IPS' : 'Rekomendasi IPA & IPS';
+    const trackPill = $('hTrackPill');
+    if (trackPill) trackPill.textContent = trackText;
+    box.innerHTML = PACKAGES.map((p) => {
+      const on = p.id === selectedPkgId;
+      return `
+        <button type="button" class="h-pkg${on ? ' is-selected' : ''}" role="radio" aria-checked="${on}" data-pkg="${p.id}">
+          <span class="h-pkg-top">
+            <span class="h-pkg-tag">${esc(p.tag)}</span>
+            ${p.badge ? `<span class="h-pkg-badge">${esc(p.badge)}</span>` : ''}
+          </span>
+          <strong class="h-pkg-name">${esc(p.name)}</strong>
+          <span class="h-pkg-dur">${esc(p.duration)}</span>
+          <span class="h-pkg-price">
+            <s>${formatRupiah(p.normalPrice)}</s>
+            <b>${formatRupiah(p.price)}</b>
+            <em>${esc(p.discountLabel)}</em>
+          </span>
+          <ul class="h-pkg-feats">${p.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        </button>`;
+    }).join('');
+    const picked = PACKAGES.find((p) => p.id === selectedPkgId) || PACKAGES[1];
+    const lbl = $('hCheckoutLabel');
+    if (lbl) lbl.textContent = `Checkout ${picked.tag} · ${formatRupiah(picked.price)}`;
+    const badge = $('hPaidBadge');
+    if (badge) {
+      if (lastOrder) {
+        badge.hidden = false;
+        badge.textContent = `Simulasi pembayaran selesai: ${lastOrder.pkgName} (${lastOrder.id})`;
+      } else {
+        badge.hidden = true;
+      }
+    }
   }
   function showLean(now) {
     clearTimeout(leanTimer);
@@ -295,13 +336,13 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
   // ---- open / close
   function setInert(on) {
     if (on) {
-      madeInert = [...document.body.children].filter((el) => el !== root && !el.inert && !(el instanceof HTMLScriptElement));
+      madeInert = [...document.body.children].filter((el) => el !== root && el.id !== 'checkoutModal' && !el.inert && !(el instanceof HTMLScriptElement));
       madeInert.forEach((el) => { el.inert = true; });
     } else { madeInert.forEach((el) => { el.inert = false; }); madeInert = []; }
   }
   async function open(data = null, { instant = false, from = null } = {}) {
     if (busy) return;
-    if (data) { ({ nama = '', kelas = '' } = data); compute(data.answers); }
+    if (data) { ({ nama = '', kelas = '', email = '', telepon = '' } = data); compute(data.answers); }
     if (!answers.length) return;
     returnTo = from || document.activeElement;
     render();
@@ -352,6 +393,25 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
   // ---- controls
   $('hBack').addEventListener('click', async () => { await close({ focus: false }); onBack(); });
   $('hRetry').addEventListener('click', async () => { await close({ focus: false }); onRetry(); });
+  $('hPackages')?.addEventListener('click', (e) => {
+    const cardBtn = e.target.closest('[data-pkg]');
+    if (!cardBtn) return;
+    selectedPkgId = cardBtn.dataset.pkg;
+    renderPackages();
+  });
+  $('hCheckoutBtn')?.addEventListener('click', () => {
+    onCheckout({
+      pkgId: selectedPkgId,
+      type,
+      typeName: TYPES[type].name,
+      subjects: TYPES[type].subjects,
+      nama,
+      kelas,
+      email,
+      telepon,
+      from: $('hCheckoutBtn'),
+    });
+  });
   dock.addEventListener('change', (e) => {
     const { name, value } = e.target;
     if (name === 'avatar') pick({ avatar: value });
@@ -403,8 +463,7 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
     frame.setAttribute('aria-busy', 'true');
     storyShare.disabled = storySave.disabled = true;
     try {
-      const label = document.querySelector('.preview-note') ? 'Prototipe tugas kuliah, bukan situs resmi Ruangguru.' : '';
-      const blob = await renderStory({ type, ...prof, name, avatar, prof: profId, profName: PROFESI[profId].name, link: siteLink(), label });
+      const blob = await renderStory({ type, ...prof, name, avatar, prof: profId, profName: PROFESI[profId].name, link: siteLink(), label: '' });
       if (job !== storyJob) return null;                            // a newer request (name, profession) took over
       if (story) URL.revokeObjectURL(story.url);
       story = { key, blob, url: URL.createObjectURL(blob), type, prof: profId };
@@ -448,6 +507,7 @@ export function createResultPage({ reduced = false, onOpen = () => {}, onClose =
 
   return {
     open, close,
+    markPurchased(order) { lastOrder = order; renderPackages(); },
     get isOpen() { return isOpen; },
     // the last answer is in: start fetching the room the page will open on, then the faces
     preload(list) {

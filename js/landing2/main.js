@@ -1,15 +1,17 @@
 // Landing v2 glue: dusk sky -> back-to-back characters -> flash -> 3D classroom -> desk paper quiz flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=9c46d53e71';
-import { createDeskPaper } from './desk-paper.js?v=9c46d53e71';
-import { createQuiz } from './quiz.js?v=9c46d53e71';
-import { createResultPage } from './result-page.js?v=9c46d53e71';
-import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=9c46d53e71';
-import { initSections } from '../landing/sections.js?v=9c46d53e71';
-import { initBukti } from './bukti.js?v=9c46d53e71';
-import { createSkySea } from './sky-sea.js?v=9c46d53e71';
-import { createRibbons } from './ribbons.js?v=9c46d53e71';
-import { createSkyLayers } from './sky-layers.js?v=9c46d53e71';
-import { CTA_LABEL, CTA_MICRO } from './config.js?v=9c46d53e71';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=67f70330c8';
+import { createDeskPaper } from './desk-paper.js?v=67f70330c8';
+import { createQuiz } from './quiz.js?v=67f70330c8';
+import { createResultPage } from './result-page.js?v=67f70330c8';
+import { createCheckout } from './checkout.js?v=67f70330c8';
+import { initReviews } from './reviews.js?v=67f70330c8';
+import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=67f70330c8';
+import { initSections } from '../landing/sections.js?v=67f70330c8';
+import { initBukti } from './bukti.js?v=67f70330c8';
+import { createSkySea } from './sky-sea.js?v=67f70330c8';
+import { createRibbons } from './ribbons.js?v=67f70330c8';
+import { createSkyLayers } from './sky-layers.js?v=67f70330c8';
+import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=67f70330c8';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -31,12 +33,16 @@ if (wantedState !== 'hero') hero.classList.add('instant');
 
 const paper = createDeskPaper({ hero, poster: posterDesk, layer, sheet });
 // the Peta Minat page covers everything: the classroom and the sky stop drawing while it is open
+const checkout = createCheckout({
+  onSuccess(order) { result.markPurchased(order); },
+});
 const result = createResultPage({
   reduced: reducedMotion,
   onOpen() { S.c3d?.setPaused('result', true); S.sky?.setPaused('result', true); },
   onClose() { S.c3d?.setPaused('result', false); S.sky?.setPaused('result', false); },
   onRetry() { quiz.retry(); },
   onBack() { closePaper(); },
+  onCheckout(payload) { checkout.open(payload); },
 });
 const quiz = createQuiz({ sheet, paper, result, reduced: reducedMotion });
 // the Manfaat section slides up over the finished classroom like a sheet of paper (negative margin-top = the tail)
@@ -49,9 +55,11 @@ const tail = () => {
 const sheetCovers = () => html.dataset.mode !== 'poster' && manfaat.getBoundingClientRect().top < innerHeight - 2;
 const tl = createTimeline(story, { tail });
 
-// ---- copy that may still change lives in config.js
+// ---- copy & links from config.js
 document.querySelectorAll('[data-start]').forEach((b) => { b.textContent = CTA_LABEL; });
 document.querySelectorAll('.hero-micro').forEach((m) => { m.textContent = CTA_MICRO; });
+const footWa = $('footWa');
+if (footWa) footWa.href = waLink();
 if (reducedMotion) document.querySelectorAll('.thread').forEach((s) => s.pauseAnimations && s.pauseAnimations());
 
 // ---- 3D gating: the cheap checks ran in the inline <head> script of landing.html; the GPU probe runs here, after first paint.
@@ -213,7 +221,7 @@ function startSky() {
   } catch (e) { console.warn('sky unavailable', e); S.sky = null; }
 }
 async function startCharacters() {
-  const m = await import('./hero-scene.js?v=9c46d53e71');
+  const m = await import('./hero-scene.js?v=67f70330c8');
   S.hs = await m.createHeroScene({ canvas: $('chars'), container: stage, isMobile: isMob(), rigDebug, sunHex: S.scene.sun.colorHex });
   S.hs.update(0, { close: 0, light: 0 }); S.hs.render();
   S.rb = createRibbons({ back: $('ribbonBack'), front: $('ribbonFront') });
@@ -221,7 +229,7 @@ async function startCharacters() {
   hero.classList.add('chars-on');
 }
 async function startClassroom() {
-  const mod = await import('../scene/classroom3d.js?v=9c46d53e71');
+  const mod = await import('../scene/classroom3d.js?v=67f70330c8');
   S.c3d = await mod.init({ container: stage, canvas: canvasGL, sceneData: S.scene, startAt: wantedState === 'hero' ? 'hero' : 'desk',
     glbUrl: 'assets/3d/classroom.glb', dracoPath: 'vendor/three/addons/libs/draco/gltf/', onFrame: () => {} });
   S.c3d.setPaused('story', S.state === 'story' && S.p < 0.78);
@@ -301,10 +309,48 @@ async function closePaper() {
 for (const b of document.querySelectorAll('[data-start]')) b.addEventListener('click', () => openPaper());
 for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', closePaper);
 document.addEventListener('keydown', (e) => {
-  if (S.state !== 'paper' || result.isOpen) return;
+  if (S.state !== 'paper' || result.isOpen || checkout.isOpen) return;
   if (e.key === 'Escape') { e.preventDefault(); closePaper(); } else paper.trap(e);
 });
-document.addEventListener('click', (e) => { if (e.target.closest('a[href="#privasi"],a[href="#syarat"],a[href="#kontak"]')) e.preventDefault(); });
+
+// ---- footer legal modal (Kebijakan Privasi & Syarat & Ketentuan)
+const LEGAL_COPY = {
+  privasi: {
+    title: 'Kebijakan Privasi',
+    html: '<p>Data yang kamu isi di lembar tes (nama panggilan, kelas, email, dan nomor HP) dipakai untuk mencatat hasil Peta Minatmu dan, kalau kamu setuju, mengirim info belajar yang sesuai.</p><p>Hasil Peta Minat dan gambar Instagram Story dibuat langsung di perangkatmu. Ulasan yang kamu kirim di halaman ini tersimpan secara lokal di browser yang kamu gunakan.</p>',
+  },
+  syarat: {
+    title: 'Syarat & Ketentuan',
+    html: '<p>Tes Peta Minat adalah panduan awal untuk membantu mengenali kecenderungan minat belajar (IPA, IPS, atau lintas keduanya), bukan penentu mutlak jurusan sekolah.</p><p>Alur checkout paket ruangbelajar di halaman hasil menampilkan simulasi pembayaran QRIS sebagai pratinjau alur pendaftaran. Untuk transaksi resmi, silakan hubungi kontak WhatsApp atau situs resmi Ruangguru.</p>',
+  },
+};
+const legalModal = $('legalModal'), legalTitle = $('legalTitle'), legalBody = $('legalBody');
+let legalReturn = null;
+function openLegal(key, opener) {
+  const doc = LEGAL_COPY[key];
+  if (!doc || !legalModal) return;
+  legalReturn = opener || document.activeElement;
+  legalTitle.textContent = doc.title;
+  legalBody.innerHTML = doc.html;
+  legalModal.hidden = false;
+  legalTitle.focus({ preventScroll: true });
+}
+function closeLegal() {
+  if (!legalModal || legalModal.hidden) return;
+  legalModal.hidden = true;
+  if (legalReturn && legalReturn.isConnected) legalReturn.focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('[data-legal]');
+  if (!link) return;
+  e.preventDefault();
+  openLegal(link.dataset.legal, link);
+});
+$('legalClose')?.addEventListener('click', closeLegal);
+legalModal?.addEventListener('click', (e) => { if (e.target === legalModal) closeLegal(); });
+document.addEventListener('keydown', (e) => {
+  if (legalModal && !legalModal.hidden && e.key === 'Escape') { e.preventDefault(); closeLegal(); }
+});
 
 // ---- nav menu (mobile)
 const hamb = $('hamb'), menu = $('navMenu');
@@ -316,6 +362,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { h
 async function boot() {
   initSections({ reduced: reducedMotion });
   initBukti({ reduced: reducedMotion });
+  initReviews();
   S.layers = createSkyLayers(stage, { animate: !window.__skip3d });  // place the sky stills before any waiting
   S.layers.layout(); S.layers.update(0, 0);
   const [reason, scene] = await Promise.all([skipReason(), fetch('assets/3d/scene.json').then((r) => r.json())]);

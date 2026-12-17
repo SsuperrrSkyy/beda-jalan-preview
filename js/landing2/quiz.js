@@ -2,15 +2,16 @@
 // the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
 // back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
-// No backend yet (T-10/T-24): the prototype does not send anything.
-import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=9c46d53e71';
-import { createPageTurn } from './page-turn.js?v=9c46d53e71';
+import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=67f70330c8';
+import { createPageTurn } from './page-turn.js?v=67f70330c8';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';
 const LETTERS = ['A', 'B', 'C'];
 const ICON_KOP = '<path d="M13 3h4l4 4v13H9v-5m8-12v4h4M13 11h5M13 15h5M10 12H3m0 0 3-3m-3 3 3 3"/>';
 const ICON_PREV = '<path d="M20 12H5m0 0 5-5m-5 5 5 5"/>';
+const ICON_NEXT = '<path d="M4 12h15m0 0-5-5m5 5-5 5"/>';
+const ICON_DONE = '<path d="M9 4 4 6v14l5-2 6 2 5-2V4l-5 2-6-2Zm0 0v14m6-12v14"/>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuffledPair = () => (Math.random() < 0.5 ? ['st', 'sh'] : ['sh', 'st']);
 
@@ -18,6 +19,7 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   const $ = (id) => document.getElementById(id);
   const page1 = $('page1'), page2 = $('page2'), page3 = $('page3');
   const kopForm = $('kopForm'), qOpts = $('qOpts'), qTitle = $('qTitle'), qIntro = $('qIntro');
+  const qNext = $('qNext'), qNextLabel = $('qNextLabel');
   const pages = { kop: page1, q: page2, result: page3 };
   const titles = { kop: $('sheetTitle'), q: qTitle, result: $('rTitle') };
   const pt = createPageTurn(sheet, { reduced });
@@ -27,7 +29,6 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
 
   // ---- state
   let view = 'kop', idx = 0, answers = Array(N).fill(null), order = Array.from({ length: N }, shuffledPair);
-  let advanceTimer = 0, arrowNav = false;
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (s && Array.isArray(s.answers) && s.answers.length === N && Array.isArray(s.order) && s.order.length === N) ({ answers, order } = s);
@@ -41,6 +42,18 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
     for (let i = 1; i <= left; i++) s.push(`${(i * 0.3).toFixed(2)}px ${(i * 0.46).toFixed(2)}px 0 ${i % 2 ? '#ece6d6' : '#cbc1ab'}`);
     s.push(`${(left * 0.3 + 0.6).toFixed(2)}px ${(left * 0.46 + 1.6).toFixed(2)}px 3px #38270e38`);
     sheet.style.boxShadow = s.join(',');
+  }
+
+  function syncNext(i) {
+    const has = !!answers[i];
+    const last = i === N - 1;
+    qNext.disabled = !has;
+    qNextLabel.textContent = last ? 'Lihat Peta Minat' : 'Soal selanjutnya';
+    qNext.querySelector('svg').innerHTML = last ? ICON_DONE : ICON_NEXT;
+    qIntro.textContent = has
+      ? (last ? 'Jawaban ditandai. Tekan Lihat Peta Minat, atau pilih jawaban lain.' : 'Jawaban ditandai. Tekan Soal selanjutnya, atau pilih jawaban lain.')
+      : INTRO;
+    page2.classList.toggle('answered', has);
   }
 
   // ---- question page
@@ -57,10 +70,9 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
           <span class="opt-text">${esc(v === 'dd' ? BOTH : item[v])}</span>
         </span>
       </label>`).join('');
-    qIntro.textContent = ans ? 'Ketuk jawabanmu lagi untuk lanjut, atau pilih yang lain.' : INTRO;
     $('qBackLabel').textContent = i === 0 ? 'Kembali ke biodata' : 'Soal sebelumnya';
     $('qBack').querySelector('svg').innerHTML = i === 0 ? ICON_KOP : ICON_PREV;
-    page2.classList.toggle('answered', !!ans);
+    syncNext(i);
   }
 
   // ---- the "done" page: the type stamped on the sheet, and the way back to the Peta Minat page
@@ -74,11 +86,16 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   }
   function openResult(opts) {
     const data = new FormData(kopForm);
-    result.open({ answers, nama: (data.get('nama') || '').trim(), kelas: (data.get('kelas') || '').trim() }, opts);
+    result.open({
+      answers,
+      nama: (data.get('nama') || '').trim(),
+      kelas: (data.get('kelas') || '').trim(),
+      email: (data.get('email') || '').trim(),
+      telepon: (data.get('telepon') || '').trim(),
+    }, opts);
   }
   // all ten answered: the Peta Minat comes up at once (owner, 10 Dec 2026), the sheet quietly turns to its "done" page
   function finish() {
-    clearTimeout(advanceTimer);
     setView('result', N - 1);
     page3.classList.add('stamped');
     openResult({ from: $('rOpen') });
@@ -101,14 +118,13 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   }
   const focusTitle = () => titles[view].focus({ preventScroll: true });
   async function go(v, i, dir) {
-    clearTimeout(advanceTimer);
     const ok = await pt.turn(() => { setView(v, i); focusTitle(); }, dir, TURN);
     return ok;
   }
   const firstOpen = () => { const k = answers.findIndex((a) => !a); return k < 0 ? N : k; };
 
   async function next() {
-    if (pt.busy) return;
+    if (pt.busy || !answers[idx]) return;
     if (idx < N - 1) { await go('q', idx + 1, 1); return; }
     if (firstOpen() >= N) finish();
     else go('q', firstOpen(), -1);                                            // an earlier question is still open
@@ -126,20 +142,19 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
     if (pt.busy) return;
     if (idx === 0) go('kop', 0, -1); else go('q', idx - 1, -1);
   });
-  qOpts.addEventListener('keydown', (e) => {
-    if (e.key.startsWith('Arrow')) arrowNav = true;
-    else if (e.key === 'Enter' && answers[idx]) { e.preventDefault(); next(); }
+  qNext.addEventListener('click', () => {
+    if (!answers[idx]) { qIntro.textContent = 'Pilih salah satu jawaban dulu sebelum lanjut, ya.'; return; }
+    next();
   });
-  qOpts.addEventListener('click', (e) => {
+  qOpts.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && answers[idx]) { e.preventDefault(); next(); }
+  });
+  qOpts.addEventListener('change', (e) => {
     const input = e.target.closest('input[type="radio"]');
     if (!input || pt.busy) return;
     answers[idx] = input.value; save();
-    page2.classList.add('answered');
+    syncNext(idx);
     if (firstOpen() >= N) result.preload(answers);                             // the last one: fetch the Peta Minat's picture now
-    const byArrow = arrowNav; arrowNav = false;
-    if (byArrow) { qIntro.textContent = 'Tekan Enter untuk lanjut.'; return; }   // moving through options with the keyboard
-    clearTimeout(advanceTimer);
-    advanceTimer = setTimeout(next, reduced ? 150 : 520);                     // let the pencil cross land first
   });
   $('qForm').addEventListener('submit', (e) => { e.preventDefault(); if (answers[idx]) next(); });
 
@@ -166,7 +181,11 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
         const mix = ['a', 'a', 'b', 'a', 'a', 'dd', 'a', 'a', 'b', 'a'];   // 7 of one side, 2 of the other, 1 "Dua-duanya seru"
         answers = ty === 'dd' ? QUESTIONS.map((_, i) => (i % 2 ? 'st' : 'sh'))
           : mix.map((m) => (m === 'dd' ? 'dd' : m === 'a' ? ty : ty === 'st' ? 'sh' : 'st'));
-        if (!kopForm.elements.nama.value) { kopForm.elements.nama.value = 'Dinda'; kopForm.elements.kelas.value = '9B, SMP 1'; }
+        if (!kopForm.elements.nama.value) {
+          kopForm.elements.nama.value = 'Dinda';
+          kopForm.elements.kelas.value = '9B, SMP 1';
+          kopForm.elements.email.value = 'dinda@contoh.id';
+        }
         setView('result', N - 1); page3.classList.add('stamped');
         focusTitle();
         openResult({ instant: true, from: $('rOpen') });
