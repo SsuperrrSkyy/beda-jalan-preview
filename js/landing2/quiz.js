@@ -2,8 +2,8 @@
 // the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
 // back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
-import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=67f70330c8';
-import { createPageTurn } from './page-turn.js?v=67f70330c8';
+import { QUESTIONS, TYPES, BOTH, scoreType } from './quiz-data.js?v=dca27cd68a';
+import { createPageTurn } from './page-turn.js?v=dca27cd68a';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';

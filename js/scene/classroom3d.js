@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createShafts } from './shafts.js?v=67f70330c8';
-import { createDust } from './dust.js?v=67f70330c8';
-import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=67f70330c8';
+import { createShafts } from './shafts.js?v=dca27cd68a';
+import { createDust } from './dust.js?v=dca27cd68a';
+import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=dca27cd68a';
 
 const DEG = Math.PI / 180;
 let S = null; // singleton state

@@ -1,5 +1,5 @@
 // User reviews section (1-5 star ratings + user submission stored locally in this browser).
-import { SEED_REVIEWS } from './config.js?v=67f70330c8';
+import { SEED_REVIEWS } from './config.js?v=dca27cd68a';
 
 const STORAGE_KEY = 'bjst.reviews.v1';
 const STAR_PATH = 'M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z';
@@ -38,12 +38,29 @@ export function initReviews() {
   const barsEl = $('revBars');
   const filtersEl = $('revFilters');
   const form = $('revForm');
+  const toggleBtn = $('revToggleBtn');
+  const toggleLabel = $('revToggleLabel');
+  const closeBtn = $('revFormClose');
+  const cancelBtn = $('revCancelBtn');
   const picker = $('starPicker');
   const starBtns = [...picker.querySelectorAll('.star-btn')];
   const captionEl = $('starCaption');
   const textEl = $('revText');
   const charEl = $('revChar');
   const msgEl = $('revMsg');
+  const errEl = $('revFormErr');
+
+  function setFormOpen(open, { focus = false } = {}) {
+    form.hidden = !open;
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(open));
+    if (toggleLabel) toggleLabel.textContent = open ? 'Tutup Form Ulasan' : 'Tulis Ulasanmu';
+    if (errEl) { errEl.textContent = ''; errEl.className = 'rev-msg'; }
+    if (open && focus) $('revName')?.focus({ preventScroll: true });
+    if (!open && focus) toggleBtn?.focus({ preventScroll: true });
+  }
+  toggleBtn?.addEventListener('click', () => setFormOpen(form.hidden, { focus: true }));
+  closeBtn?.addEventListener('click', () => setFormOpen(false, { focus: true }));
+  cancelBtn?.addEventListener('click', () => setFormOpen(false, { focus: true }));
 
   let userReviews = [];
   try {
@@ -196,14 +213,12 @@ export function initReviews() {
     const text = String(fd.get('text') || '').trim();
 
     if (name.length < 2) {
-      msgEl.textContent = 'Isi nama panggilanmu dulu (minimal 2 huruf).';
-      msgEl.className = 'rev-msg is-err';
+      if (errEl) { errEl.textContent = 'Isi nama panggilanmu dulu (minimal 2 huruf).'; errEl.className = 'rev-msg is-err'; }
       $('revName').focus();
       return;
     }
     if (text.length < 10) {
-      msgEl.textContent = 'Tulis cerita singkat minimal 10 karakter, ya.';
-      msgEl.className = 'rev-msg is-err';
+      if (errEl) { errEl.textContent = 'Tulis cerita singkat minimal 10 karakter, ya.'; errEl.className = 'rev-msg is-err'; }
       textEl.focus();
       return;
     }
@@ -230,6 +245,7 @@ export function initReviews() {
     hoverRating = 0;
     paintPicker();
     syncChar();
+    setFormOpen(false);
     msgEl.textContent = 'Terima kasih! Ulasanmu sudah tampil di daftar ulasan.';
     msgEl.className = 'rev-msg is-ok';
   });

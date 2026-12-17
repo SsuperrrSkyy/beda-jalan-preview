@@ -3,11 +3,11 @@
 // card, all over a 3D room of the profession (3d/build_chibi.py --scene --frame wide|tall). The first screen is placed
 // around where the figures stand in that render, so the hexagon is on it without scrolling at any window size.
 // Everything is computed here from the answers. The biodata (nickname, class) is shown but never stored or sent.
-import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=67f70330c8';
-import { SHARE_UTM, PROMO, PACKAGES } from './config.js?v=67f70330c8';
-import { formatRupiah } from './checkout.js?v=67f70330c8';
-import { hexGlassSVG, ICONS } from './hexagon.js?v=67f70330c8';
-import { renderStory, preloadStory } from './story-image.js?v=67f70330c8';
+import { TYPES, REMINDER, STRENGTHS, LEAN, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=dca27cd68a';
+import { SHARE_UTM, PROMO, PACKAGES } from './config.js?v=dca27cd68a';
+import { formatRupiah } from './checkout.js?v=dca27cd68a';
+import { hexGlassSVG, ICONS } from './hexagon.js?v=dca27cd68a';
+import { renderStory, preloadStory } from './story-image.js?v=dca27cd68a';
 
 // the photo: a chibi in the outfit and the room of a profession that fits the result (not personal data; this tab only)
 const AVATAR_KEY = 'bjst.avatar', PROF_KEY = 'bjst.profesi';

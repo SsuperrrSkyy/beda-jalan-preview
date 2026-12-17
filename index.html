@@ -29,30 +29,30 @@
 <link rel="preload" href="assets/fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/sky/sky-back.webp" as="image" type="image/webp" fetchpriority="high">
-<link rel="modulepreload" href="js/scene/camera-math.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/desk-paper.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/quiz.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/result-page.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/checkout.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/reviews.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing/timeline.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing/sections.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/bukti.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/sky-sea.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/ribbons.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/sky-layers.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/config.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/quiz-data.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/page-turn.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/hexagon.js?v=67f70330c8">
-<link rel="modulepreload" href="js/landing2/story-image.js?v=67f70330c8">
-<link rel="stylesheet" href="css/tokens.css?v=67f70330c8">
-<link rel="stylesheet" href="css/prototype-3d.css?v=67f70330c8">
-<link rel="stylesheet" href="css/landing.css?v=67f70330c8">
-<link rel="stylesheet" href="css/landing2.css?v=67f70330c8">
-<link rel="stylesheet" href="css/test-paper.css?v=67f70330c8">
-<link rel="stylesheet" href="css/sections2.css?v=67f70330c8">
-<link rel="stylesheet" href="css/result.css?v=67f70330c8">
+<link rel="modulepreload" href="js/scene/camera-math.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/desk-paper.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/quiz.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/result-page.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/checkout.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/reviews.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing/timeline.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing/sections.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/bukti.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/sky-sea.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/ribbons.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/sky-layers.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/config.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/quiz-data.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/page-turn.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/hexagon.js?v=dca27cd68a">
+<link rel="modulepreload" href="js/landing2/story-image.js?v=dca27cd68a">
+<link rel="stylesheet" href="css/tokens.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/prototype-3d.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/landing.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/landing2.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/test-paper.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/sections2.css?v=dca27cd68a">
+<link rel="stylesheet" href="css/result.css?v=dca27cd68a">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
@@ -384,11 +384,23 @@
             </div>
           </div>
           <ol class="rev-bars" id="revBars" aria-label="Sebaran bintang 1 sampai 5"></ol>
+          <button type="button" class="rev-toggle-btn" id="revToggleBtn" aria-expanded="false" aria-controls="revForm">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 15-1 6 6-1L21 8l-5-5L4 15Zm10-10 5 5"/></svg>
+            <span id="revToggleLabel">Tulis Ulasanmu</span>
+          </button>
+          <p class="rev-msg" id="revMsg" role="status" aria-live="polite"></p>
         </div>
 
-        <form class="rev-form" id="revForm" novalidate>
-          <h3 class="rev-form-title">Tulis ulasanmu</h3>
-          <p class="rev-form-sub">Beri bintang 1 sampai 5 dan cerita singkatmu pakai Ruangguru.</p>
+        <form class="rev-form" id="revForm" novalidate hidden>
+          <div class="rev-form-head">
+            <div>
+              <h3 class="rev-form-title">Tulis ulasanmu</h3>
+              <p class="rev-form-sub">Beri bintang 1 sampai 5 dan cerita singkatmu pakai Ruangguru.</p>
+            </div>
+            <button type="button" class="rev-form-close" id="revFormClose" aria-label="Tutup form ulasan">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
 
           <fieldset class="star-picker">
             <legend>Rating bintang</legend>
@@ -428,8 +440,11 @@
             <span class="rev-char" id="revChar">0/280</span>
           </label>
 
-          <button type="submit" class="rev-submit">Kirim Ulasan</button>
-          <p class="rev-msg" id="revMsg" role="status" aria-live="polite"></p>
+          <div class="rev-form-actions">
+            <button type="button" class="rev-cancel" id="revCancelBtn">Batal</button>
+            <button type="submit" class="rev-submit">Kirim Ulasan</button>
+          </div>
+          <p class="rev-msg" id="revFormErr" role="alert"></p>
         </form>
       </aside>
 
@@ -822,6 +837,6 @@
     <feComposite in="d" in2="a" operator="in"/>
   </filter>
 </svg>
-<script type="module" src="js/landing2/main.js?v=67f70330c8"></script>
+<script type="module" src="js/landing2/main.js?v=dca27cd68a"></script>
 </body>
 </html>
