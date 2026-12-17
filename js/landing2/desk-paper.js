@@ -1,4 +1,4 @@
-import { deskPhotoPose, deskSheetHeight, homography, matrix3d, paperCorners, projectAll, rectCorners } from '../scene/camera-math.js?v=bce3d3bea1';
+import { deskPhotoPose, deskSheetHeight, homography, matrix3d, paperCorners, projectAll, rectCorners } from '../scene/camera-math.js?v=ed2c83c6ab';
 
 // The photograph and the DOM sheet share the same camera projection. Resize the
 // photograph first, then apply that exact screen-space mapping to its paper corners.

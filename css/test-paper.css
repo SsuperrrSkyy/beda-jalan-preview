@@ -1,5 +1,5 @@
 /* The active landing's sheet is painted onto the paper in the desk poster. */
-body.sheet-open { overflow-x: clip; }
+body.sheet-open { overflow: hidden; overscroll-behavior: none; }
 body.sheet-open .topnav { visibility: hidden; }
 .hero.paper-on-desk .room-layer {
   /* Use the empty left side of the same tabletop beyond the fitted camera view. */
@@ -38,6 +38,8 @@ body.sheet-open .topnav { visibility: hidden; }
     linear-gradient(113deg, #e7dac32d, transparent 55%, #ded3bd1a), var(--paper);
   scrollbar-color: #898276 var(--paper);
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   scroll-padding-block: 12px;
 }
 .test-paper .page[hidden] { display: none; }

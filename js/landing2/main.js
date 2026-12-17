@@ -1,18 +1,18 @@
 // Landing v2 glue: dusk sky -> back-to-back characters -> flash -> 3D classroom -> desk paper quiz flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=bce3d3bea1';
-import { createDeskPaper } from './desk-paper.js?v=bce3d3bea1';
-import { createQuiz } from './quiz.js?v=bce3d3bea1';
-import { createResultPage } from './result-page.js?v=bce3d3bea1';
-import { createCheckout } from './checkout.js?v=bce3d3bea1';
-import { initReviews } from './reviews.js?v=bce3d3bea1';
-import { recordCheckout } from './submissions.js?v=bce3d3bea1';
-import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=bce3d3bea1';
-import { initSections } from '../landing/sections.js?v=bce3d3bea1';
-import { initBukti } from './bukti.js?v=bce3d3bea1';
-import { createSkySea } from './sky-sea.js?v=bce3d3bea1';
-import { createRibbons } from './ribbons.js?v=bce3d3bea1';
-import { createSkyLayers } from './sky-layers.js?v=bce3d3bea1';
-import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=bce3d3bea1';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=ed2c83c6ab';
+import { createDeskPaper } from './desk-paper.js?v=ed2c83c6ab';
+import { createQuiz } from './quiz.js?v=ed2c83c6ab';
+import { createResultPage } from './result-page.js?v=ed2c83c6ab';
+import { createCheckout } from './checkout.js?v=ed2c83c6ab';
+import { initReviews } from './reviews.js?v=ed2c83c6ab';
+import { recordCheckout } from './submissions.js?v=ed2c83c6ab';
+import { createTimeline, seg, smooth, easeSine } from '../landing/timeline.js?v=ed2c83c6ab';
+import { initSections } from '../landing/sections.js?v=ed2c83c6ab';
+import { initBukti } from './bukti.js?v=ed2c83c6ab';
+import { createSkySea } from './sky-sea.js?v=ed2c83c6ab';
+import { createRibbons } from './ribbons.js?v=ed2c83c6ab';
+import { createSkyLayers } from './sky-layers.js?v=ed2c83c6ab';
+import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=ed2c83c6ab';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -211,9 +211,9 @@ function tick(now) {
     if (S.sky) S.sky.setScroll(Math.min(S.p, 0.84));
     beats(S.p, t);
   }
-  navTheme(S.p);
+  if (S.state === 'story') navTheme(S.p);
   // the classroom dims as the paper sheet covers it
-  if (html.dataset.mode !== 'poster') {
+  if (html.dataset.mode !== 'poster' && S.state === 'story') {
     const c = Math.min(1, Math.max(0, 1 - manfaat.getBoundingClientRect().top / innerHeight));
     if (Math.abs(c - (S.cover ?? -1)) > 0.002) { S.cover = c; story.style.setProperty('--cover', c.toFixed(3)); }
   }
@@ -235,7 +235,7 @@ function startSky() {
   } catch (e) { console.warn('sky unavailable', e); S.sky = null; }
 }
 async function startCharacters() {
-  const m = await import('./hero-scene.js?v=bce3d3bea1');
+  const m = await import('./hero-scene.js?v=ed2c83c6ab');
   S.hs = await m.createHeroScene({ canvas: $('chars'), container: stage, isMobile: isMob(), rigDebug, sunHex: S.scene.sun.colorHex });
   S.hs.update(0, { close: 0, light: 0 }); S.hs.render();
   S.rb = createRibbons({ back: $('ribbonBack'), front: $('ribbonFront') });
@@ -243,7 +243,7 @@ async function startCharacters() {
   hero.classList.add('chars-on');
 }
 async function startClassroom() {
-  const mod = await import('../scene/classroom3d.js?v=bce3d3bea1');
+  const mod = await import('../scene/classroom3d.js?v=ed2c83c6ab');
   S.c3d = await mod.init({ container: stage, canvas: canvasGL, sceneData: S.scene, startAt: wantedState === 'hero' ? 'hero' : 'desk',
     glbUrl: 'assets/3d/classroom.glb', dracoPath: 'vendor/three/addons/libs/draco/gltf/', onFrame: () => {} });
   S.c3d.setPaused('story', S.state === 'story' && S.p < 0.78);
@@ -276,10 +276,26 @@ async function start3D() {
 
 // ---- CTA -> classroom -> desk -> paper
 const loadDeskPoster = () => { if (!posterDesk.src) posterDesk.src = posterDesk.dataset.src; };
+const belowSections = [...document.querySelectorAll('main > .sec, footer.foot-site')];
+function setBelowInert(on) { belowSections.forEach((el) => { el.inert = on; }); }
 async function toClassroom() {
-  if (html.dataset.mode === 'poster' || (S.p >= 0.97 && !sheetCovers())) return;
+  if (html.dataset.mode === 'poster') return;
+  const targetY = tl.scrollYFor(1);
+  // Already scrolled down into lower sections: jump straight back to the classroom instead of a slow smooth scroll
+  if (sheetCovers() || scrollY > targetY + 24) {
+    tl.freeze(false);
+    scrollTo({ top: targetY, behavior: 'instant' });
+    tl.snap();
+    S.p = 1;
+    story.style.setProperty('--cover', '0');
+    S.cover = 0;
+    beats(1, (performance.now() - S.t0) / 1000);
+    await raf();
+    return;
+  }
+  if (S.p >= 0.97) return;
   tl.freeze(false);
-  scrollTo({ top: tl.scrollYFor(1), behavior: reducedMotion ? 'instant' : 'smooth' });
+  scrollTo({ top: targetY, behavior: reducedMotion ? 'instant' : 'smooth' });
   const t0 = performance.now();
   while ((tl.value < 0.97 || sheetCovers()) && performance.now() - t0 < 5000) await wait(80);
   if (tl.value < 0.97 || sheetCovers()) { scrollTo({ top: tl.scrollYFor(1), behavior: 'instant' }); tl.snap(); await raf(); }
@@ -290,9 +306,18 @@ async function openPaper({ instant = false } = {}) {
   if (!instant) await toClassroom();
   const r = story.getBoundingClientRect();
   if (html.dataset.mode === 'poster' && (r.bottom < innerHeight * 0.5 || r.top > innerHeight * 0.3)) { scrollTo({ top: scrollY + r.top, behavior: 'instant' }); await raf(); }
-  if (html.dataset.mode !== 'poster' && (r.bottom < innerHeight * 0.6 || r.top > innerHeight * 0.4)) { scrollTo({ top: tl.scrollYFor(1), behavior: 'instant' }); tl.snap(); await raf(); }
+  if (html.dataset.mode !== 'poster' && (sheetCovers() || r.bottom < innerHeight * 0.6 || r.top > innerHeight * 0.4)) {
+    scrollTo({ top: tl.scrollYFor(1), behavior: 'instant' });
+    tl.snap();
+    S.p = 1;
+    beats(1, (performance.now() - S.t0) / 1000);
+    await raf();
+  }
+  story.style.setProperty('--cover', '0'); S.cover = 0;
   tl.freeze(true); html.classList.add('lock');
+  setBelowInert(true);
   hero.classList.add('away'); document.body.classList.add('leaving');
+  scrollTo({ top: 0, behavior: 'instant' });
   nav.inert = true; heroText.inert = true; $('mbar').inert = true;
   S.state = 'flying';
   if (html.dataset.mode === 'poster') { hero.style.setProperty('--roomO', 1); hero.classList.add('room-on'); }
@@ -312,14 +337,35 @@ async function closePaper() {
   S.state = 'flying';
   hero.classList.remove('desk-poster');
   if (S.c3d && S.canvasOn) await S.c3d.goToHero(DOLLY_MS); else await wait(reducedMotion ? 220 : 650);
-  if (html.dataset.mode === 'poster') { hero.style.setProperty('--roomO', 0); hero.classList.remove('room-on'); }
+  if (html.dataset.mode === 'poster') {
+    hero.style.setProperty('--roomO', 0); hero.classList.remove('room-on');
+  }
+  setBelowInert(false);
+  html.classList.remove('lock');
+  document.body.classList.remove('leaving');
+  tailKey = '';
+  if (html.dataset.mode === 'poster') {
+    scrollTo({ top: 0, behavior: 'instant' });
+  } else {
+    scrollTo({ top: tl.scrollYFor(1), behavior: 'instant' });
+    tl.snap();
+    S.p = 1;
+    beats(1, (performance.now() - S.t0) / 1000);
+  }
+  story.style.setProperty('--cover', '0'); S.cover = 0;
+  await raf();
   S.state = 'story';
   nav.inert = false; heroText.inert = false; $('mbar').inert = false;
-  hero.classList.remove('away'); document.body.classList.remove('leaving');
-  html.classList.remove('lock'); tl.freeze(false); tl.snap();
-  (S.opener && S.opener.isConnected ? S.opener : $('desk-btn')).focus({ preventScroll: true });
+  hero.classList.remove('away');
+  tl.freeze(false); tl.snap();
+  navTheme(S.p);
+  const focusTarget = S.opener && S.opener.isConnected && S.opener.closest('#story, #mbar, #nav') ? S.opener : $('desk-btn');
+  focusTarget?.focus({ preventScroll: true });
   S.busy = false;
 }
+addEventListener('scroll', () => {
+  if ((S.state === 'flying' || S.state === 'paper') && scrollY !== 0) scrollTo({ top: 0, behavior: 'instant' });
+}, { passive: true });
 for (const b of document.querySelectorAll('[data-start]')) b.addEventListener('click', () => openPaper());
 for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', closePaper);
 document.addEventListener('keydown', (e) => {

@@ -66,7 +66,7 @@ export function initBukti({ reduced = false } = {}) {
     started = true;
     if (await finalMode() !== '3d') return;
     try {
-      const m = await import('./diorama.js?v=bce3d3bea1');
+      const m = await import('./diorama.js?v=ed2c83c6ab');
       dio = await m.createDiorama({ canvas, reduced });
       await dio.show(url(cur));
       dio.highlight(role);

@@ -1,6 +1,6 @@
 /* Landing page: editorial scroll story + sections. Builds on tokens.css and prototype-3d.css (hero stage, sheet, buttons). */
 html { scroll-behavior: auto; scrollbar-gutter: stable; }
-html.lock { overflow: hidden; }
+html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; height: 100%; }
 body { background: #fff; color: var(--navy); }
 .nav { justify-content: flex-start; gap: 24px; }
 .nav-brand { display: block; margin-right: auto; }

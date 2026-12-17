@@ -10,6 +10,39 @@ html[data-mode="poster"] .story-pin { position: relative; }
 /* classroom -> Manfaat: once the story is done, the first section slides up over the classroom like a sheet of
    paper (rounded top, soft shadow) while the classroom dims behind it. --story-tail is that extra scroll; main.js keeps it out of the story timeline */
 .story-pin::after { content: ""; position: absolute; inset: 0; z-index: 60; pointer-events: none; background: #1a1230; opacity: calc(var(--cover, 0) * .5); }
+/* While flying to desk or taking the test, pin the stage to the live dynamic viewport and take lower sections out of
+   flow so neither iOS Safari (keyboard/rubber-band) nor Chrome Mobile (URL bar/touch scroll) can slide #manfaat over the paper. */
+body.leaving .story,
+body.sheet-open .story,
+html[data-mode="poster"] body.leaving .story,
+html[data-mode="poster"] body.sheet-open .story {
+  z-index: 90;
+  height: 100%;
+  height: 100dvh;
+}
+body.leaving .story-pin,
+body.sheet-open .story-pin,
+html[data-mode="poster"] body.leaving .story-pin,
+html[data-mode="poster"] body.sheet-open .story-pin {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+body.leaving .hero,
+body.sheet-open .hero {
+  min-height: 0;
+  height: 100%;
+}
+body.leaving .story-pin::after,
+body.sheet-open .story-pin::after { opacity: 0 !important; }
+body.leaving main > .sec,
+body.leaving footer.foot-site,
+body.sheet-open main > .sec,
+body.sheet-open footer.foot-site { display: none !important; }
 .sec-manfaat { z-index: 1; margin-top: calc(-1 * var(--story-tail)); background: #fffdf8; border-radius: clamp(22px, 3.2vw, 40px) clamp(22px, 3.2vw, 40px) 0 0;
   box-shadow: 0 -16px 40px rgba(26, 16, 52, .24), inset 0 1px 0 rgba(255, 255, 255, .9); }
 html[data-mode="poster"] .sec-manfaat { margin-top: -28px; }

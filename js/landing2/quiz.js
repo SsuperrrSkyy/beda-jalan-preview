@@ -2,9 +2,9 @@
 // the classroom (result-page.js). Under it the sheet switches to a short "done" page, stamped with the type, with a button
 // back to the Peta Minat for when the reader closes it. Pages turn like paper.
 // Answers live in memory and in sessionStorage for this tab (FR-08..FR-11, FR-13, FR-16). Biodata is never stored.
-import { QUESTIONS, TYPES, BOTH, STRENGTHS, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=bce3d3bea1';
-import { createPageTurn } from './page-turn.js?v=bce3d3bea1';
-import { recordBiodata, recordCompleted, resetSubmission } from './submissions.js?v=bce3d3bea1';
+import { QUESTIONS, TYPES, BOTH, STRENGTHS, PROFESI, scoreType, scoreProfile, professions } from './quiz-data.js?v=ed2c83c6ab';
+import { createPageTurn } from './page-turn.js?v=ed2c83c6ab';
+import { recordBiodata, recordCompleted, resetSubmission } from './submissions.js?v=ed2c83c6ab';
 
 const N = QUESTIONS.length;
 const KEY = 'bjst.quiz.v1';
@@ -153,6 +153,8 @@ export function createQuiz({ sheet, paper, result, reduced = false }) {
   kopForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (pt.busy) return;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+    scrollTo({ top: 0, behavior: 'instant' });
     recordBiodata(readBiodata());
     const k = firstOpen();
     if (k >= N) finish();

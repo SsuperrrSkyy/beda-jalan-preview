@@ -1,5 +1,5 @@
 // Simulated Ruangguru package checkout modal with dummy QRIS mockup (unlocked after completing the Peta Minat quiz).
-import { PACKAGES, VOUCHERS, waLink } from './config.js?v=bce3d3bea1';
+import { PACKAGES, VOUCHERS, waLink } from './config.js?v=ed2c83c6ab';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
