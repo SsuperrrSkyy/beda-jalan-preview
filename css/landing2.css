@@ -6,7 +6,7 @@
    Pin to the large viewport (lvh) instead so it always fills; the sky colour behind it covers any rounding gap */
 .story-pin { height: 100vh; height: 100lvh; background: #50429c; }
 html[data-mode="poster"] .story { height: auto; }
-html[data-mode="poster"] .story-pin { position: relative; }
+html[data-mode="poster"] .story-pin { position: relative; height: 100svh; min-height: 580px; }
 /* classroom -> Manfaat: once the story is done, the first section slides up over the classroom like a sheet of
    paper (rounded top, soft shadow) while the classroom dims behind it. --story-tail is that extra scroll; main.js keeps it out of the story timeline */
 .story-cover { position: absolute; inset: 0; z-index: 60; pointer-events: none; background: #1a1230; opacity: 0; }
@@ -206,8 +206,8 @@ html.reduced .scroll-cue i { animation: none; }
   .mbar .btn { width: min(440px, 100%); pointer-events: auto; box-shadow: 0 10px 30px rgba(242, 109, 15, .5); }
   body.flashing .mbar, body.sheet-open .mbar, body.leaving .mbar { transform: translateY(120%); opacity: 0; }
   .hero-btn { display: none; }
-  /* bottom edge of the text block sits a little above the sun's centre */
-  .hero-text { top: 46.5%; transform: translate(-50%, calc(-100% + var(--txtY, 0px))); width: 94vw; }
+  /* bottom edge of the text block sits a little above the sun's centre, with safe clearance under fixed .topnav */
+  .hero-text { top: max(46.5%, 230px); transform: translate(-50%, calc(-100% + var(--txtY, 0px))); width: 94vw; }
   .hero-micro { display: none; }
   .hero-offer { display: inline-block; margin: 12px auto 0; padding: 6px 13px; border-radius: 999px; background: rgba(20, 14, 60, .40); color: #fff;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
@@ -255,8 +255,8 @@ html[data-mode="poster"] .sky-img { will-change: transform; }
 .sc-boy { left: 3.2vw; right: auto; bottom: 0; }
 .sc-girl { right: 3.7vw; left: auto; bottom: 0; height: 56vh; }
 @media (max-width: 600px), (max-aspect-ratio: 4/5) {
-  .sc { height: 40vh; }
-  .sc-boy { left: -3vw; bottom: 3vh; } .sc-girl { right: -3vw; bottom: 3vh; height: 34vh; }
+  .sc { height: min(38svh, 76vw); }
+  .sc-boy { left: 1vw; bottom: 3.5svh; } .sc-girl { right: 1vw; bottom: 3.5svh; height: min(33svh, 66vw); }
 }
 
 /* ---------- pearl-light CTA (GPU-composited glow/ring via ::before; hover sheen inside .cta-sheen) ---------- */

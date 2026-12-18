@@ -1,5 +1,5 @@
 // User reviews section (1-5 star ratings + user submission stored locally in this browser).
-import { SEED_REVIEWS } from './config.js?v=faf6005a95';
+import { SEED_REVIEWS } from './config.js?v=2c99297a89';
 
 const STORAGE_KEY = 'bjst.reviews.v1';
 const STAR_PATH = 'M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5l1.11-6.47-4.7-4.58 6.5-.95L12 2.6z';
