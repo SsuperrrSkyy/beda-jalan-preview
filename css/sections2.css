@@ -21,7 +21,7 @@
 .foot-site { content-visibility: auto; contain-intrinsic-size: auto 220px; }
 .split { gap: clamp(24px, 4vw, 56px); margin-top: clamp(24px, 3.4vw, 44px); }
 .floaty { min-height: 340px; }
-@media (max-width: 860px) { .floaty { min-height: 300px; } }
+@media (max-width: 860px), (max-aspect-ratio: 3/4) { .floaty { min-height: 300px; } }
 @media (max-width: 600px) { .floaty { min-height: 250px; } .stickers { gap: 12px; } }
 
 .tag { margin: 0 0 14px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 15px 8px 11px; border-radius: 999px;
@@ -138,7 +138,7 @@
 @keyframes text-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes typing { 0% { opacity: 1; } 100% { opacity: 0; } }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-aspect-ratio: 3/4) {
   .case-body { grid-template-columns: 1fr; }
   .journey { grid-template-columns: 1fr; gap: 26px; }
   .journey::before { left: 46px; right: auto; top: 50px; bottom: 50px; border-top: 0; border-left: 2px dashed rgba(255, 224, 188, .45); }
@@ -499,10 +499,10 @@
 .legal-body p { margin: 0 0 12px; color: var(--gray-dark); font: 400 15px/1.6 var(--font-ui); }
 .legal-body p:last-child { margin-bottom: 0; }
 
-@media (max-width: 960px) {
+@media (max-width: 960px), (max-aspect-ratio: 3/4) {
   .rev-layout { grid-template-columns: 1fr; }
 }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-aspect-ratio: 3/4) {
   .rev-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px), (orientation: portrait) {

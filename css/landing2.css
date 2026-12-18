@@ -5,8 +5,9 @@
 /* Android Chrome: the URL bar collapses while scrolling and the visible viewport grows past 100svh, which left a white strip under the pinned hero.
    Pin to the large viewport (lvh) instead so it always fills; the sky colour behind it covers any rounding gap */
 .story-pin { height: 100vh; height: 100lvh; background: #50429c; }
-html[data-mode="poster"] .story { height: auto; }
-html[data-mode="poster"] .story-pin { position: relative; height: 100svh; min-height: 580px; }
+html[data-mode="poster"] { --story-tail: 100vh; --story-tail: 100lvh; }
+html[data-mode="poster"] .story { height: calc(100vh + var(--story-tail)); height: calc(100lvh + var(--story-tail)); }
+html[data-mode="poster"] .story-pin { position: sticky; top: 0; height: 100vh; height: 100lvh; min-height: 520px; }
 /* classroom -> Manfaat: once the story is done, the first section slides up over the classroom like a sheet of
    paper (rounded top, soft shadow) while the classroom dims behind it. --story-tail is that extra scroll; main.js keeps it out of the story timeline */
 .story-cover { position: absolute; inset: 0; z-index: 60; pointer-events: none; background: #1a1230; opacity: 0; }
@@ -43,10 +44,8 @@ body.leaving main > .sec,
 body.leaving footer.foot-site,
 body.sheet-open main > .sec,
 body.sheet-open footer.foot-site { display: none !important; }
-.sec-manfaat { z-index: 1; margin-top: calc(-1 * var(--story-tail)); background: #fffdf8; border-radius: clamp(22px, 3.2vw, 40px) clamp(22px, 3.2vw, 40px) 0 0;
+.sec-manfaat { z-index: 1; margin-top: calc(-1 * var(--story-tail)); overflow-x: clip; background: #fffdf8; border-radius: clamp(22px, 3.2vw, 40px) clamp(22px, 3.2vw, 40px) 0 0;
   box-shadow: 0 -16px 40px rgba(26, 16, 52, .24), inset 0 1px 0 rgba(255, 255, 255, .9); }
-html[data-mode="poster"] .sec-manfaat { margin-top: -28px; }
-html.poster-late .sec-manfaat { margin-top: 0; }   /* main.js: poster chosen after first paint */
 .hero { background: #1b1250; contain: layout style; }
 .stage { contain: layout style paint; }
 
@@ -211,7 +210,7 @@ html.reduced .scroll-cue i { animation: none; }
   .hero-micro { display: none; }
   .hero-offer { display: inline-block; margin: 12px auto 0; padding: 6px 13px; border-radius: 999px; background: rgba(20, 14, 60, .40); color: #fff;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
-    font: 600 13.5px/1.2 var(--font-ui); letter-spacing: .01em; text-shadow: 0 1px 8px rgba(25, 12, 80, .6); }
+    font: 600 clamp(13.5px, 3.4vw, 22px)/1.2 var(--font-ui); letter-spacing: .01em; text-shadow: 0 1px 8px rgba(25, 12, 80, .6); }
   /* until the classroom, the bar is a small scroll hint instead of the CTA */
   .mbar .scroll-btn { display: none; }
   .mbar.cue { background: none; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
@@ -227,8 +226,8 @@ html.reduced .scroll-cue i { animation: none; }
   .scroll-btn:active { opacity: .6; }
   html.reduced .scroll-btn svg { animation: none; }
   @keyframes arrow-bob { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(6px); } }
-  .h1 { font-size: clamp(46px, 15.2vw, 80px); }
-  .h1-l2 { font-size: 18px; }
+  .h1 { font-size: clamp(46px, 15.2vw, 124px); }
+  .h1-l2 { font-size: clamp(18px, 4.5vw, 32px); }
   .tag-small { top: 96px; }
   .motif-ipa { width: 170%; } .motif-ips { width: 145%; }
   .scroll-cue { display: none; }
@@ -376,7 +375,7 @@ body.hasil-open .mbar *, body.hasil-open .mbar *::before, body.hasil-open .mbar 
 body.flashing .mbar *, body.flashing .mbar *::before, body.flashing .mbar *::after,
 body.leaving .mbar *, body.leaving .mbar *::before, body.leaving .mbar *::after { animation-play-state: paused !important; }
 @media (max-width: 600px), (orientation: portrait) {
-  .h1 { --h1fs: clamp(46px, 15.2vw, 80px); }
+  .h1 { --h1fs: clamp(46px, 15.2vw, 124px); }
   .h1-l2 { margin-top: calc(var(--h1fs) * .3); }
   .atau-wrap { padding: 0 .38em; }
 }

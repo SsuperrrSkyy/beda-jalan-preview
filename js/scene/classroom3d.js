@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createShafts } from './shafts.js?v=2c99297a89';
-import { createDust } from './dust.js?v=2c99297a89';
-import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=2c99297a89';
+import { createShafts } from './shafts.js?v=890a5b553b';
+import { createDust } from './dust.js?v=890a5b553b';
+import { heroPose, deskPose, project, easeInOut, MOBILE_MQ } from './camera-math.js?v=890a5b553b';
 
 const DEG = Math.PI / 180;
 const MAX_PX = 3_000_000;

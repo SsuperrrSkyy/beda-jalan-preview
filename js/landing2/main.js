@@ -1,17 +1,17 @@
 // Landing v2 glue: dusk sky -> back-to-back characters -> flash -> 3D classroom -> desk paper quiz flow.
-import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=2c99297a89';
-import { createDeskPaper } from './desk-paper.js?v=2c99297a89';
-import { createQuiz } from './quiz.js?v=2c99297a89';
-import { createResultPage } from './result-page.js?v=2c99297a89';
-import { createCheckout } from './checkout.js?v=2c99297a89';
-import { recordCheckout } from './submissions.js?v=2c99297a89';
-import { createTimeline, clamp01, seg, smooth } from '../landing/timeline.js?v=2c99297a89';
-import { initSections } from '../landing/sections.js?v=2c99297a89';
-import { initBukti } from './bukti.js?v=2c99297a89';
-import { createSkySea } from './sky-sea.js?v=2c99297a89';
-import { createRibbons } from './ribbons.js?v=2c99297a89';
-import { createSkyLayers } from './sky-layers.js?v=2c99297a89';
-import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=2c99297a89';
+import { MOBILE_MQ, heroPose, posterPose, deskPose, projectAll, boardCorners, paperCorners, reprojectMatrix } from '../scene/camera-math.js?v=890a5b553b';
+import { createDeskPaper } from './desk-paper.js?v=890a5b553b';
+import { createQuiz } from './quiz.js?v=890a5b553b';
+import { createResultPage } from './result-page.js?v=890a5b553b';
+import { createCheckout } from './checkout.js?v=890a5b553b';
+import { recordCheckout } from './submissions.js?v=890a5b553b';
+import { createTimeline, clamp01, seg, smooth } from '../landing/timeline.js?v=890a5b553b';
+import { initSections } from '../landing/sections.js?v=890a5b553b';
+import { initBukti } from './bukti.js?v=890a5b553b';
+import { createSkySea } from './sky-sea.js?v=890a5b553b';
+import { createRibbons } from './ribbons.js?v=890a5b553b';
+import { createSkyLayers } from './sky-layers.js?v=890a5b553b';
+import { CTA_LABEL, CTA_MICRO, waLink } from './config.js?v=890a5b553b';
 
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -183,8 +183,10 @@ const probeWorker = () => new Promise((res) => {
 async function skipReason() {
   if (window.__skip3d) return window.__skip3d;
   const w = await probeWorker();
-  if (w === 'timeout') return 'webgl too slow to start';
-  const gpu = w || probeMain();
+  // On mobile touch browsers, OffscreenCanvas inside a Blob Worker can hang even when hardware WebGL works fine; fall through to probeMain
+  const isTouch = matchMedia('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+  if (w === 'timeout' && !isTouch) return 'webgl too slow to start';
+  const gpu = (w && w !== 'timeout') ? w : probeMain();
   if (gpu === null) return 'no webgl';
   return SOFT_GL.test(gpu) ? 'software webgl (' + gpu + ')' : '';
 }
@@ -421,7 +423,7 @@ function navTheme(p, manfaatTop, ih, sy) {
 const STOPS = [0.46, 1];
 $('scrollBtn').addEventListener('click', () => {
   const behavior = reducedMotion ? 'instant' : 'smooth';
-  if (html.dataset.mode === 'poster') { scrollTo({ top: scrollY + story.getBoundingClientRect().bottom, behavior }); return; }
+  if (html.dataset.mode === 'poster') { scrollTo({ top: Math.max(0, scrollY + manfaat.getBoundingClientRect().top), behavior }); return; }
   const next = STOPS.find((s) => s > S.p + 0.02) ?? 1;
   scrollTo({ top: tl.scrollYFor(next), behavior });
 });
@@ -500,14 +502,25 @@ function tick(now) {
       S.c3d?.setPaused('covered', covered);
     }
   } else {
-    // Poster mode: fade hero headline cleanly before it can reach the fixed .topnav logo/hamburger on scroll
-    const fade = clamp01((cachedSY - 12) / Math.max(80, cachedIH * 0.14));
+    // Poster mode: keep hero pinned behind rising #manfaat with gentle dim; fade headline smoothly only as #manfaat reaches the upper third
+    const c = clamp01(1 - cachedManfaatTop / cachedIH);
+    if (Math.abs(c - (S.cover ?? -1)) > 0.002) {
+      S.cover = c;
+      storyCover.style.opacity = (c * 0.5).toFixed(3);
+    }
+    const covered = c >= 0.995;
+    if (covered !== S.covered) {
+      S.covered = covered;
+      hero.classList.toggle('covered', covered);
+    }
+    const pinSpan = Math.max(0, cachedStoryRect.height - cachedIH);
+    const unpinY = Math.max(0, -cachedStoryRect.top - pinSpan);
+    const fade = Math.max(clamp01((c - 0.62) / 0.30), clamp01(unpinY / Math.max(60, cachedIH * 0.14)));
     const txtO = 1 - smooth(fade);
-    const txtY = reducedMotion ? 0 : -18 * fade;
     setOp(heroText, 'txtO', txtO);
-    setTf(heroText, 'txtTf', `translate3d(-50%,calc(${isMobileView() ? '-100%' : '-50%'} + ${txtY.toFixed(1)}px),0)`);
-    setInertFlag(heroText, fade > 0.6);
-    const textGone = fade > 0.85;
+    setTf(heroText, 'txtTf', `translate3d(-50%,${isMobileView() ? '-100%' : '-50%'},0)`);
+    setInertFlag(heroText, fade > 0.6 || covered);
+    const textGone = fade > 0.85 || covered;
     if (textGone !== S.textGone) {
       S.textGone = textGone;
       hero.classList.toggle('text-gone', textGone);
@@ -548,7 +561,7 @@ function startSky() {
   } catch (e) { console.warn('sky unavailable', e); S.sky = null; }
 }
 async function startCharacters() {
-  const m = await import('./hero-scene.js?v=2c99297a89');
+  const m = await import('./hero-scene.js?v=890a5b553b');
   S.hs = await m.createHeroScene({ canvas: $('chars'), container: stage, isMobile: isMob(), rigDebug, sunHex: S.scene.sun.colorHex });
   S.hs.update(0, { close: 0, light: 0 }); S.hs.render();
   S.hs.setHidden?.(S.gone);
@@ -560,7 +573,7 @@ async function startCharacters() {
 }
 async function startClassroom() {
   try {
-    const mod = await import('../scene/classroom3d.js?v=2c99297a89');
+    const mod = await import('../scene/classroom3d.js?v=890a5b553b');
     const startPaused = S.state === 'story' && S.p < 0.805;
     S.c3d = await mod.init({
       container: stage,
@@ -604,6 +617,7 @@ async function start3D() {
     await startClassroom();
   } catch (err) {
     console.warn('3D unavailable, static hero:', err);
+    S.sky?.dispose(); S.sky = null;
     S.hs?.dispose(); S.hs = null; S.c3d = null; S.canvasOn = false; S.skyOn = false;
     toPosterLate();
     hero.classList.remove('sky-on', 'chars-on');
@@ -798,7 +812,7 @@ let reviewsStarted = false;
 function loadReviews() {
   if (reviewsStarted) return;
   reviewsStarted = true;
-  import('./reviews.js?v=2c99297a89').then((m) => m.initReviews()).catch((e) => console.warn('reviews init failed', e));
+  import('./reviews.js?v=890a5b553b').then((m) => m.initReviews()).catch((e) => console.warn('reviews init failed', e));
 }
 
 // ---- boot

@@ -1,5 +1,5 @@
 // Non-blocking submission tracker: records biodata, Peta Minat results, and simulated checkout to adentify-api (Cloudflare D1).
-import { API_BASE } from './config.js?v=2c99297a89';
+import { API_BASE } from './config.js?v=890a5b553b';
 
 const SUB_KEY = 'bjst.subId.v1';
 const UTM_KEY = 'bjst.utm.v1';

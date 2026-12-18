@@ -86,7 +86,7 @@ export function initBukti({ reduced = false } = {}) {
     if (await finalMode() !== '3d') return;
     try {
       // Prefetch active GLB + module bytes early while scrolling through #manfaat without blocking the main thread
-      const modP = import('./diorama.js?v=2c99297a89');
+      const modP = import('./diorama.js?v=890a5b553b');
       fetch(url(cur)).catch(() => {});
       const [m] = await Promise.all([modP, whenScrollSettled(900)]);
       dio = await m.createDiorama({ canvas, reduced });

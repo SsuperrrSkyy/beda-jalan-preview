@@ -1,7 +1,7 @@
 /* Landing page: editorial scroll story + sections. Builds on tokens.css and prototype-3d.css (hero stage, sheet, buttons). */
-html { scroll-behavior: auto; scrollbar-gutter: stable; }
+html { scroll-behavior: auto; scrollbar-gutter: stable; overflow-x: clip; }
 html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; height: 100%; }
-body { background: #fff; color: var(--navy); }
+body { background: #fff; color: var(--navy); overflow-x: clip; }
 .nav { justify-content: flex-start; gap: 24px; }
 .nav-brand { display: block; margin-right: auto; }
 .nav-links { display: flex; gap: 24px; margin-right: 8px; }
@@ -93,7 +93,7 @@ html.reduced [data-reveal] { opacity: 1; transform: none; transition: none; }
 .floaty.active .ui-chip i { animation-play-state: running; }
 @keyframes pulse { 50% { transform: scale(1.25); opacity: .7; } }
 html.reduced .ui-chip i { animation: none; }
-@media (max-width: 860px) { .split { grid-template-columns: 1fr; } .floaty { position: relative; top: 0; min-height: 380px; } }
+@media (max-width: 860px), (max-aspect-ratio: 3/4) { .split { grid-template-columns: 1fr; } .floaty { position: relative; top: 0; min-height: 380px; } }
 
 .sec-bukti { background: var(--bg); overflow: hidden; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 40px); margin-top: clamp(40px, 6vw, 80px); }
@@ -107,7 +107,7 @@ html.reduced .ui-chip i { animation: none; }
 .side small { display: block; margin-bottom: 6px; font: 700 12px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--gray-dark); }
 .side.st { background: var(--teal-100); } .side.sh { background: var(--blue-100); }
 .sdg { margin: clamp(36px, 5vw, 64px) 0 0; max-width: 46ch; font: 700 clamp(26px, 3vw, 40px)/1.1 var(--font-hand); color: var(--navy); }
-@media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+@media (max-width: 860px), (max-aspect-ratio: 3/4) { .cards { grid-template-columns: 1fr; } }
 
 .sec-tindakan { background: var(--navy); color: #fff; }
 .sec-tindakan .display { color: #fff; } .sec-tindakan .kicker, .sec-tindakan .kicker b { color: #cfe3ee; }
@@ -117,7 +117,7 @@ html.reduced .ui-chip i { animation: none; }
 .steps .num { color: #FFE0BC; display: block; margin-bottom: 20px; }
 .steps h3 { margin: 0 0 8px; font: 800 clamp(24px, 2.6vw, 34px)/1.05 var(--font-ui); letter-spacing: -.035em; }
 .steps p { margin: 0; font-size: 18px; line-height: 1.5; color: #dbe7f0; max-width: 30ch; }
-@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+@media (max-width: 860px), (max-aspect-ratio: 3/4) { .steps { grid-template-columns: 1fr; } }
 
 .sec-faq { background: #fff; }
 .faq { margin-top: clamp(32px, 5vw, 64px); border-top: 1px solid var(--navy); }
